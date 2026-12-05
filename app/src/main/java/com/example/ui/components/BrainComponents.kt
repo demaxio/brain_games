@@ -1,0 +1,722 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Balance
+import androidx.compose.material.icons.filled.Cable
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.FilterCenterFocus
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Pin
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.QuestionMark
+import androidx.compose.material.icons.filled.Radar
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.SportsBasketball
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Traffic
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.domain.model.CognitiveDomain
+import com.example.domain.model.DomainStats
+import com.example.domain.model.GameType
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.StarGold
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+fun CognitiveDomain.icon(): ImageVector = when (this) {
+    CognitiveDomain.LOGIC -> Icons.Filled.Psychology
+    CognitiveDomain.ATTENTION -> Icons.Filled.Visibility
+    CognitiveDomain.MEMORY -> Icons.Filled.Memory
+    CognitiveDomain.SPEED -> Icons.Filled.Speed
+    CognitiveDomain.AGILITY -> Icons.Filled.TouchApp
+}
+
+fun GameType.icon(): ImageVector = when (this) {
+    GameType.SUDOKU -> Icons.Filled.GridOn
+    GameType.WORD_CONNECT -> Icons.Filled.Spellcheck
+    GameType.LOGIC_SCALES -> Icons.Filled.Balance
+    GameType.NUMBER_SEQUENCE -> Icons.Filled.Numbers
+    GameType.CIRCUIT_LINK -> Icons.Filled.Cable
+    GameType.MAHJONG -> Icons.Filled.Layers
+    GameType.ODD_ONE_OUT -> Icons.Filled.Visibility
+    GameType.COUNT_TARGETS -> Icons.Filled.FilterCenterFocus
+    GameType.SYMBOL_HUNTER -> Icons.Filled.Radar
+    GameType.SHADOW_MATCH -> Icons.Filled.Wallpaper
+    GameType.PAIR_MATCH -> Icons.Filled.Extension
+    GameType.SEQUENCE_MEMORY -> Icons.Filled.Memory
+    GameType.NUMBER_FLASH -> Icons.Filled.Pin
+    GameType.GRID_MEMORY -> Icons.Filled.GridView
+    GameType.MISSING_ITEM -> Icons.Filled.QuestionMark
+    GameType.SPEED_MATH -> Icons.Filled.Calculate
+    GameType.STROOP_SPRINT -> Icons.Filled.Palette
+    GameType.BOUNCING_BALLS -> Icons.Filled.SportsBasketball
+    GameType.QUICK_COMPARE -> Icons.AutoMirrored.Filled.CompareArrows
+    GameType.FAST_SORT -> Icons.Filled.Sort
+    GameType.ANTIX -> Icons.Filled.Route
+    GameType.AGILITY_CATCH -> Icons.Filled.TouchApp
+    GameType.MAZE_RUNNER -> Icons.Filled.Explore
+    GameType.REFLEX_SIGNAL -> Icons.Filled.Traffic
+    GameType.ORBIT_TAP -> Icons.Filled.Radar
+}
+
+fun levelTierLabel(level: Int): String = when (level) {
+    in 1..10 -> "Новичок"
+    in 11..20 -> "Практик"
+    in 21..30 -> "Эксперт"
+    in 31..40 -> "Мастер"
+    else -> "Гроссмейстер"
+}
+
+fun formatDuration(ms: Long): String {
+    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
+    val mins = totalSeconds / 60L
+    val secs = totalSeconds % 60L
+    return "%02d:%02d".format(mins, secs)
+}
+
+@Composable
+fun AlignedDPad(
+    accentColor: Color,
+    onUp: () -> Unit,
+    onDown: () -> Unit,
+    onLeft: () -> Unit,
+    onRight: () -> Unit,
+    modifier: Modifier = Modifier,
+    buttonSize: Dp = 54.dp,
+    gap: Dp = 14.dp,
+    tagPrefix: String = "dpad"
+) {
+    val btnColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    )
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(gap)
+    ) {
+        // Top row: Up centered
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Spacer(Modifier.size(buttonSize))
+            FilledTonalIconButton(
+                onClick = onUp,
+                colors = btnColors,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .size(buttonSize)
+                    .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .testTag("${tagPrefix}_up")
+            ) {
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Вверх", modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.size(buttonSize))
+        }
+
+        // Middle row: Left, Center indicator, Right
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilledTonalIconButton(
+                onClick = onLeft,
+                colors = btnColors,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .size(buttonSize)
+                    .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .testTag("${tagPrefix}_left")
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = "Влево",
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(buttonSize)
+                    .clip(CircleShape)
+                    .background(accentColor.copy(alpha = 0.14f))
+                    .border(1.dp, accentColor.copy(alpha = 0.3f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(accentColor)
+                )
+            }
+
+            FilledTonalIconButton(
+                onClick = onRight,
+                colors = btnColors,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .size(buttonSize)
+                    .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .testTag("${tagPrefix}_right")
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Вправо",
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+        }
+
+        // Bottom row: Down centered
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Spacer(Modifier.size(buttonSize))
+            FilledTonalIconButton(
+                onClick = onDown,
+                colors = btnColors,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .size(buttonSize)
+                    .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                    .testTag("${tagPrefix}_down")
+            ) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Вниз", modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.size(buttonSize))
+        }
+    }
+}
+
+@Composable
+fun StarsRow(
+    stars: Int,
+    modifier: Modifier = Modifier,
+    starSize: Dp = 18.dp
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        for (i in 1..3) {
+            Icon(
+                imageVector = if (i <= stars) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                contentDescription = null,
+                tint = if (i <= stars) StarGold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                modifier = Modifier.size(starSize)
+            )
+        }
+    }
+}
+
+@Composable
+fun CognitiveRadarChart(
+    domainStats: List<DomainStats>,
+    modifier: Modifier = Modifier
+) {
+    val outlineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val labelColor = MaterialTheme.colorScheme.onSurface
+    val orderedDomains = CognitiveDomain.entries
+    val values = orderedDomains.map { dom ->
+        val score = domainStats.firstOrNull { it.domain == dom }?.indexScore ?: 0
+        (score / 1000f).coerceIn(0.08f, 1f)
+    }
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(210.dp)
+                .padding(8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val radius = (minOf(size.width, size.height) / 2f) * 0.86f
+                val sides = orderedDomains.size
+                val startAngle = -PI / 2.0
+
+                for (ring in 1..4) {
+                    val r = radius * (ring / 4f)
+                    val ringPath = Path()
+                    for (i in 0 until sides) {
+                        val angle = startAngle + (2.0 * PI * i / sides)
+                        val pt = Offset(
+                            center.x + (r * cos(angle)).toFloat(),
+                            center.y + (r * sin(angle)).toFloat()
+                        )
+                        if (i == 0) ringPath.moveTo(pt.x, pt.y) else ringPath.lineTo(pt.x, pt.y)
+                    }
+                    ringPath.close()
+                    drawPath(ringPath, color = outlineColor, style = Stroke(width = 1.5f))
+                }
+
+                for (i in 0 until sides) {
+                    val angle = startAngle + (2.0 * PI * i / sides)
+                    val end = Offset(
+                        center.x + (radius * cos(angle)).toFloat(),
+                        center.y + (radius * sin(angle)).toFloat()
+                    )
+                    drawLine(outlineColor, center, end, strokeWidth = 1.5f)
+                }
+
+                val dataPath = Path()
+                val pts = mutableListOf<Offset>()
+                for (i in 0 until sides) {
+                    val angle = startAngle + (2.0 * PI * i / sides)
+                    val r = radius * values[i]
+                    val pt = Offset(
+                        center.x + (r * cos(angle)).toFloat(),
+                        center.y + (r * sin(angle)).toFloat()
+                    )
+                    pts.add(pt)
+                    if (i == 0) dataPath.moveTo(pt.x, pt.y) else dataPath.lineTo(pt.x, pt.y)
+                }
+                dataPath.close()
+                drawPath(dataPath, color = primaryColor.copy(alpha = 0.28f))
+                drawPath(
+                    dataPath,
+                    color = primaryColor,
+                    style = Stroke(width = 4f, cap = StrokeCap.Round)
+                )
+
+                pts.forEachIndexed { idx, pt ->
+                    val domColor = orderedDomains[idx].accentColor
+                    drawCircle(color = domColor, radius = 8f, center = pt)
+                    drawCircle(color = labelColor, radius = 3.5f, center = pt)
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            orderedDomains.forEach { dom ->
+                val score = domainStats.firstOrNull { it.domain == dom }?.indexScore ?: 0
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(dom.accentColor)
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = dom.shortTitleRu,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = "$score",
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GamePlayScaffold(
+    game: GameType,
+    level: Int,
+    elapsedMs: Long,
+    score: Int,
+    statusBadge: String? = null,
+    onBack: () -> Unit,
+    onRestart: () -> Unit,
+    content: @Composable (Modifier) -> Unit
+) {
+    var showHelp by remember { mutableStateOf(false) }
+
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                navigationIcon = {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.testTag("game_back_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Назад"
+                        )
+                    }
+                },
+                title = {
+                    Column {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = game.titleRu,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Surface(
+                                color = game.domain.accentColor.copy(alpha = 0.18f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "Ур.$level/50",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = game.domain.accentColor,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = formatDuration(elapsedMs),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = JetBrainsMonoFontFamily
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "Счёт: $score",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = JetBrainsMonoFontFamily
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            if (statusBadge != null) {
+                                Text(
+                                    text = statusBadge,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = game.domain.accentColor,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = { showHelp = true },
+                        modifier = Modifier.testTag("game_help_button")
+                    ) {
+                        Icon(Icons.Filled.HelpOutline, contentDescription = "Правила")
+                    }
+                    IconButton(
+                        onClick = onRestart,
+                        modifier = Modifier.testTag("game_restart_button")
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Заново")
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            content(
+                Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 640.dp)
+            )
+        }
+    }
+
+    if (showHelp) {
+        AlertDialog(
+            onDismissRequest = { showHelp = false },
+            title = { Text("${game.titleRu} — Правила") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(game.rulesShortRu, style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Раздел: ${game.domain.titleRu}\nУровень $level из 50 (${levelTierLabel(level)})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = game.domain.accentColor
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHelp = false }) {
+                    Text("Понятно", maxLines = 1, softWrap = false)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun LevelResultOverlay(
+    won: Boolean,
+    stars: Int,
+    score: Int,
+    durationMs: Long,
+    level: Int,
+    maxLevels: Int = 50,
+    accentColor: Color,
+    message: String? = null,
+    onNextLevel: () -> Unit,
+    onRetry: () -> Unit,
+    onExitToMap: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.68f))
+            .padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 400.dp)
+                .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = if (won) "Уровень $level пройден!" else "Попробуйте снова",
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center,
+                    color = if (won) accentColor else MaterialTheme.colorScheme.error
+                )
+
+                if (won) {
+                    StarsRow(stars = stars, starSize = 36.dp)
+                }
+
+                if (!message.isNullOrBlank()) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "СЧЁТ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "$score",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = JetBrainsMonoFontFamily
+                                ),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "ВРЕМЯ",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = formatDuration(durationMs),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = JetBrainsMonoFontFamily
+                                ),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+
+                if (won && level < maxLevels) {
+                    Button(
+                        onClick = onNextLevel,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("next_level_button"),
+                        colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Text("Уровень ${level + 1}", maxLines = 1, softWrap = false)
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onExitToMap,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("back_to_levels_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text("Уровни", maxLines = 1, softWrap = false)
+                    }
+                    Button(
+                        onClick = onRetry,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("retry_level_button"),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (won) MaterialTheme.colorScheme.surfaceVariant else accentColor,
+                            contentColor = if (won) MaterialTheme.colorScheme.onSurface else Color.White
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text("Заново", maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        }
+    }
+}

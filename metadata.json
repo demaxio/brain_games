@@ -1,0 +1,6 @@
+{
+  "name": "НейроВызов",
+  "description": "Сборник из 10 когнитивных игр с 50 уровнями для тренировки внимания, памяти, скорости, логики и ловкости.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
