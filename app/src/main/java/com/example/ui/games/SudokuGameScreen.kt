@@ -18,10 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -289,14 +290,50 @@ fun SudokuGameScreen(
                                                 }
                                             )
                                         } else if (notes[idx].isNotEmpty()) {
-                                            Text(
-                                                text = notes[idx].sorted().joinToString(" "),
-                                                fontSize = if (size == 9) 8.sp else 10.sp,
-                                                lineHeight = 10.sp,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier.padding(2.dp)
-                                            )
+                                            // Structured mini-grid for pencil marks
+                                            val noteCols = if (size == 4) 2 else 3
+                                            val noteRows = (size + noteCols - 1) / noteCols
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(2.dp),
+                                                verticalArrangement = Arrangement.SpaceEvenly
+                                            ) {
+                                                for (nr in 0 until noteRows) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .weight(1f),
+                                                        horizontalArrangement = Arrangement.SpaceEvenly,
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        for (nc in 0 until noteCols) {
+                                                            val cand = nr * noteCols + nc + 1
+                                                            Box(
+                                                                modifier = Modifier.weight(1f),
+                                                                contentAlignment = Alignment.Center
+                                                            ) {
+                                                                if (cand <= size && cand in notes[idx]) {
+                                                                    Text(
+                                                                        text = "$cand",
+                                                                        fontSize = when (size) {
+                                                                            4 -> 11.sp
+                                                                            6 -> 9.sp
+                                                                            else -> 7.sp
+                                                                        },
+                                                                        lineHeight = 9.sp,
+                                                                        fontFamily = JetBrainsMonoFontFamily,
+                                                                        fontWeight = FontWeight.SemiBold,
+                                                                        color = accent,
+                                                                        maxLines = 1,
+                                                                        softWrap = false
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -305,7 +342,28 @@ fun SudokuGameScreen(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+
+                if (notesMode) {
+                    Surface(
+                        color = accent.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        AutoResizeText(
+                            text = "Режим карандаша: нажмите на цифры, чтобы добавить пометки",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = accent,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                } else {
+                    Spacer(Modifier.height(4.dp))
+                }
 
                 // Tools Row
                 Row(
@@ -318,13 +376,18 @@ fun SudokuGameScreen(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("sudoku_notes_toggle"),
+                        contentPadding = CompactButtonPadding,
                         colors = if (notesMode) ButtonDefaults.outlinedButtonColors(
-                            containerColor = accent.copy(alpha = 0.2f)
+                            containerColor = accent,
+                            contentColor = Color.White
                         ) else ButtonDefaults.outlinedButtonColors()
                     ) {
                         Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(if (notesMode) "Заметки: ВКЛ" else "Заметки")
+                        Spacer(Modifier.width(4.dp))
+                        AutoResizeText(
+                            text = if (notesMode) "Карандаш ✓" else "Карандаш",
+                            fontWeight = if (notesMode) FontWeight.Bold else FontWeight.Medium
+                        )
                     }
                     OutlinedButton(
                         onClick = {
@@ -340,11 +403,12 @@ fun SudokuGameScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .testTag("sudoku_erase_button")
+                            .testTag("sudoku_erase_button"),
+                        contentPadding = CompactButtonPadding
                     ) {
-                        Icon(Icons.Filled.Backspace, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Стереть")
+                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        AutoResizeText("Стереть")
                     }
                     OutlinedButton(
                         onClick = {
@@ -358,6 +422,9 @@ fun SudokuGameScreen(
                                 val next = board.copyOf()
                                 next[targetIdx] = puzzle.solution[targetIdx]
                                 board = next
+                                val nextNotes = notes.copyOf()
+                                nextNotes[targetIdx] = emptySet()
+                                notes = nextNotes
                                 selectedCell = targetIdx
                                 checkCompletion(next)
                             }
@@ -365,11 +432,12 @@ fun SudokuGameScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .testTag("sudoku_hint_button")
+                            .testTag("sudoku_hint_button"),
+                        contentPadding = CompactButtonPadding
                     ) {
                         Icon(Icons.Filled.Lightbulb, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Подсказка")
+                        Spacer(Modifier.width(4.dp))
+                        AutoResizeText("Подсказка")
                     }
                 }
 
@@ -382,12 +450,20 @@ fun SudokuGameScreen(
                         .padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    val activeCellNotes = if (selectedCell >= 0) notes[selectedCell] else emptySet()
                     for (num in 1..puzzle.size) {
                         val remaining = puzzle.size - board.count { it == num }
+                        val isMarkedInNote = notesMode && num in activeCellNotes
                         Surface(
                             onClick = {
                                 if (selectedCell >= 0 && puzzle.givens[selectedCell] == 0 && !finished) {
                                     if (notesMode) {
+                                        // If cell currently holds a digit, clear it first before toggling note
+                                        if (board[selectedCell] != 0) {
+                                            val cleared = board.copyOf()
+                                            cleared[selectedCell] = 0
+                                            board = cleared
+                                        }
                                         val cur = notes[selectedCell]
                                         val nextNotes = notes.copyOf()
                                         nextNotes[selectedCell] = if (num in cur) cur - num else cur + num
@@ -396,6 +472,24 @@ fun SudokuGameScreen(
                                         val next = board.copyOf()
                                         next[selectedCell] = num
                                         board = next
+                                        val nextNotes = notes.copyOf()
+                                        nextNotes[selectedCell] = emptySet()
+                                        // Auto-remove placed correct digit from peer row/col/box pencil marks
+                                        if (num == puzzle.solution[selectedCell]) {
+                                            val s = puzzle.size
+                                            val sr = selectedCell / s
+                                            val sc = selectedCell % s
+                                            for (i in nextNotes.indices) {
+                                                val r = i / s
+                                                val c = i % s
+                                                val sameBox = (r / puzzle.boxRows == sr / puzzle.boxRows) &&
+                                                    (c / puzzle.boxCols == sc / puzzle.boxCols)
+                                                if ((r == sr || c == sc || sameBox) && num in nextNotes[i]) {
+                                                    nextNotes[i] = nextNotes[i] - num
+                                                }
+                                            }
+                                        }
+                                        notes = nextNotes
                                         if (num != puzzle.solution[selectedCell]) {
                                             mistakes++
                                         }
@@ -404,15 +498,21 @@ fun SudokuGameScreen(
                                 }
                             },
                             shape = RoundedCornerShape(12.dp),
-                            color = if (remaining <= 0) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                            else MaterialTheme.colorScheme.surface,
+                            color = when {
+                                isMarkedInNote -> accent.copy(alpha = 0.24f)
+                                notesMode -> accent.copy(alpha = 0.08f)
+                                remaining <= 0 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                                else -> MaterialTheme.colorScheme.surface
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(54.dp)
                                 .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                                    RoundedCornerShape(12.dp)
+                                    width = if (isMarkedInNote || notesMode) 1.5.dp else 1.dp,
+                                    color = if (isMarkedInNote) accent
+                                    else if (notesMode) accent.copy(alpha = 0.55f)
+                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                    shape = RoundedCornerShape(12.dp)
                                 )
                                 .testTag("sudoku_num_$num")
                         ) {
@@ -421,14 +521,21 @@ fun SudokuGameScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Text(
+                                AutoResizeText(
                                     text = "$num",
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = JetBrainsMonoFontFamily,
                                         fontWeight = FontWeight.Bold
-                                    )
+                                    ),
+                                    color = if (notesMode) accent else MaterialTheme.colorScheme.onSurface
                                 )
-                                if (remaining > 0) {
+                                if (notesMode) {
+                                    Text(
+                                        text = if (isMarkedInNote) "✓" else "✎",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                        color = accent
+                                    )
+                                } else if (remaining > 0) {
                                     Text(
                                         text = "$remaining",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),

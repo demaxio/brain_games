@@ -61,32 +61,45 @@ private class FakeProgressDao : ProgressDao {
 
 class ExampleUnitTest {
     @Test
-    fun collection_has25GamesAcross5DomainsWith50LevelsEach() {
-        assertEquals(25, GameType.entries.size)
+    fun collection_has27GamesAcross5DomainsWith50LevelsEach() {
+        assertEquals(27, GameType.entries.size)
         assertEquals(5, CognitiveDomain.entries.size)
-        CognitiveDomain.entries.forEach { domain ->
-            val domainGames = GameType.forDomain(domain)
-            assertEquals("Domain ${domain.id} should have 5 games", 5, domainGames.size)
-        }
+        assertEquals(6, GameType.forDomain(CognitiveDomain.LOGIC).size)
+        assertEquals(6, GameType.forDomain(CognitiveDomain.ATTENTION).size)
+        assertEquals(5, GameType.forDomain(CognitiveDomain.MEMORY).size)
+        assertEquals(5, GameType.forDomain(CognitiveDomain.SPEED).size)
+        assertEquals(5, GameType.forDomain(CognitiveDomain.AGILITY).size)
         GameType.entries.forEach { game ->
             assertEquals(50, game.maxLevels)
         }
+        assertEquals(3, GameType.PIPES.unlockOrder)
+        assertEquals(8, GameType.PIPES.requiredStarsToUnlock)
+        assertEquals(14, GameType.SHIKAKU.unlockOrder)
+        assertEquals(125, GameType.SHIKAKU.requiredStarsToUnlock)
     }
 
     @Test
-    fun profileUnlocking_startsWith2GamesAndUnlocksMoreWithStars() = runBlocking {
+    fun profileUnlocking_startsWith2GamesAndUnlocksMoreGradually() = runBlocking {
         val repo = BrainRepository(FakeProgressDao())
 
         val initialProfile = repo.observeProfileProgress().first()
         assertEquals(1, initialProfile.profileLevel)
         assertEquals(2, initialProfile.unlockedGamesCount)
-        assertEquals(25, initialProfile.totalGamesCount)
+        assertEquals(27, initialProfile.totalGamesCount)
+        assertEquals(GameType.PIPES, initialProfile.nextGameToUnlock)
 
-        // Earn 3 stars -> unlocks 3rd game (PAIR_MATCH) and raises Profile Level to 2
+        // Earn 3 stars -> still 2 games unlocked (slower pacing)
         repo.recordLevelResult(GameType.SUDOKU, level = 1, stars = 3, score = 950, durationMs = 15_000L)
+        val afterOneLevel = repo.observeProfileProgress().first()
+        assertEquals(2, afterOneLevel.unlockedGamesCount)
+
+        // Reach 9 stars (>= 8 required for PIPES) -> unlocks 3rd game (PIPES) and raises Profile Level to 2
+        repo.recordLevelResult(GameType.SUDOKU, level = 2, stars = 3, score = 940, durationMs = 16_000L)
+        repo.recordLevelResult(GameType.SPEED_MATH, level = 1, stars = 3, score = 920, durationMs = 14_000L)
         val updatedProfile = repo.observeProfileProgress().first()
         assertEquals(2, updatedProfile.profileLevel)
         assertEquals(3, updatedProfile.unlockedGamesCount)
+        assertEquals(GameType.PAIR_MATCH, updatedProfile.nextGameToUnlock)
     }
 
     @Test

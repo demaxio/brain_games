@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -153,11 +155,9 @@ fun LogicScalesGameScreen(
                     trackColor = accent.copy(alpha = 0.2f)
                 )
 
-                Text(
+                AutoResizeText(
                     text = "Какая чаша весов перевесит?",
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    softWrap = false
+                    style = MaterialTheme.typography.titleMedium
                 )
 
                 Row(
@@ -174,14 +174,12 @@ fun LogicScalesGameScreen(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
+                            AutoResizeText(
                                 text = leftLabel,
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontWeight = FontWeight.Bold
-                                ),
-                                maxLines = 1,
-                                softWrap = false
+                                )
                             )
                         }
                     }
@@ -199,14 +197,12 @@ fun LogicScalesGameScreen(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 10.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
+                            AutoResizeText(
                                 text = rightLabel,
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontWeight = FontWeight.Bold
-                                ),
-                                maxLines = 1,
-                                softWrap = false
+                                )
                             )
                         }
                     }
@@ -373,7 +369,7 @@ fun NumberSequenceGameScreen(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Найдите пропущенное число", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                AutoResizeText("Найдите пропущенное число", style = MaterialTheme.typography.titleMedium)
 
                 Card(
                     modifier = Modifier.fillMaxWidth().border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(22.dp)),
@@ -384,7 +380,7 @@ fun NumberSequenceGameScreen(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 42.dp, horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
+                        AutoResizeText(
                             text = seqDisplay,
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontFamily = JetBrainsMonoFontFamily,
@@ -427,13 +423,12 @@ fun NumberSequenceGameScreen(
                                     },
                                     modifier = Modifier.weight(1f).height(62.dp).testTag("numseq_opt_$opt"),
                                     shape = RoundedCornerShape(16.dp),
+                                    contentPadding = CompactButtonPadding,
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface)
                                 ) {
-                                    Text(
+                                    AutoResizeText(
                                         text = "$opt",
-                                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-                                        maxLines = 1,
-                                        softWrap = false
+                                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily)
                                     )
                                 }
                             }

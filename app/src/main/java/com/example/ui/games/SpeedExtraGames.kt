@@ -38,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -124,7 +126,7 @@ fun QuickCompareGameScreen(
                     trackColor = accent.copy(alpha = 0.2f)
                 )
 
-                Text("Выберите правильный знак", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                AutoResizeText("Выберите правильный знак", style = MaterialTheme.typography.titleMedium)
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -136,12 +138,10 @@ fun QuickCompareGameScreen(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
-                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 38.dp), contentAlignment = Alignment.Center) {
-                            Text(
+                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 38.dp, horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                            AutoResizeText(
                                 text = leftText,
-                                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                maxLines = 1,
-                                softWrap = false
+                                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = JetBrainsMonoFontFamily)
                             )
                         }
                     }
@@ -150,12 +150,10 @@ fun QuickCompareGameScreen(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
-                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 38.dp), contentAlignment = Alignment.Center) {
-                            Text(
+                        Box(modifier = Modifier.fillMaxWidth().padding(vertical = 38.dp, horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                            AutoResizeText(
                                 text = rightText,
-                                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                maxLines = 1,
-                                softWrap = false
+                                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = JetBrainsMonoFontFamily)
                             )
                         }
                     }
@@ -190,9 +188,10 @@ fun QuickCompareGameScreen(
                             },
                             modifier = Modifier.weight(1f).height(64.dp).testTag("compare_btn_$sign"),
                             shape = RoundedCornerShape(16.dp),
+                            contentPadding = CompactButtonPadding,
                             colors = ButtonDefaults.buttonColors(containerColor = accent)
                         ) {
-                            Text(sign, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            AutoResizeText(sign, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
                         }
                     }
                 }
@@ -290,11 +289,9 @@ fun FastSortGameScreen(
                     trackColor = accent.copy(alpha = 0.2f)
                 )
 
-                Text(
+                AutoResizeText(
                     text = "Нажимайте по возрастанию (след: ${sortedValues.getOrNull(nextExpectedIdx) ?: "-"})",
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    softWrap = false
+                    style = MaterialTheme.typography.titleMedium
                 )
 
                 BoxWithConstraints(
@@ -343,16 +340,14 @@ fun FastSortGameScreen(
                                             containerColor = if (alreadyDone) accent.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface,
                                             contentColor = MaterialTheme.colorScheme.onSurface
                                         ),
-                                        contentPadding = PaddingValues(4.dp)
+                                        contentPadding = CompactButtonPadding
                                     ) {
-                                        Text(
+                                        AutoResizeText(
                                             text = "$value",
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontFamily = JetBrainsMonoFontFamily,
                                                 fontWeight = FontWeight.Bold
-                                            ),
-                                            maxLines = 1,
-                                            softWrap = false
+                                            )
                                         )
                                     }
                                 }

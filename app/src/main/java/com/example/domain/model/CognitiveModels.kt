@@ -61,7 +61,7 @@ enum class GameType(
     val unlockOrder: Int,
     val maxLevels: Int = 50
 ) {
-    // 1. LOGIC (5 games)
+    // 1. LOGIC (6 games)
     SUDOKU(
         id = "sudoku",
         titleRu = "Судоку",
@@ -77,8 +77,8 @@ enum class GameType(
         subtitleRu = "Сборка слов",
         rulesShortRu = "Соединяйте буквы на колесе в правильные слова, чтобы заполнить все ячейки.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 14,
-        unlockOrder = 6
+        requiredStarsToUnlock = 44,
+        unlockOrder = 7
     ),
     LOGIC_SCALES(
         id = "logic_scales",
@@ -86,8 +86,17 @@ enum class GameType(
         subtitleRu = "Сравнение выражений",
         rulesShortRu = "Определите, какая чаша весов тяжелее, или выберите равенство.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 49,
-        unlockOrder = 12
+        requiredStarsToUnlock = 112,
+        unlockOrder = 13
+    ),
+    SHIKAKU(
+        id = "shikaku",
+        titleRu = "Сикаку",
+        subtitleRu = "Прямоугольники",
+        rulesShortRu = "Разделите всё поле на прямоугольники так, чтобы каждый содержал ровно одно число, равное его площади.",
+        domain = CognitiveDomain.LOGIC,
+        requiredStarsToUnlock = 125,
+        unlockOrder = 14
     ),
     NUMBER_SEQUENCE(
         id = "number_sequence",
@@ -95,8 +104,8 @@ enum class GameType(
         subtitleRu = "Закономерности",
         rulesShortRu = "Вычислите логику числового ряда и выберите пропущенное число.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 90,
-        unlockOrder = 17
+        requiredStarsToUnlock = 195,
+        unlockOrder = 19
     ),
     CIRCUIT_LINK(
         id = "circuit_link",
@@ -104,19 +113,28 @@ enum class GameType(
         subtitleRu = "Соединение линии",
         rulesShortRu = "Поворачивайте сегменты пути, чтобы соединить источник с приёмником.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 144,
-        unlockOrder = 22
+        requiredStarsToUnlock = 272,
+        unlockOrder = 24
     ),
 
-    // 2. ATTENTION (5 games)
+    // 2. ATTENTION (6 games)
+    PIPES(
+        id = "pipes",
+        titleRu = "Трубы",
+        subtitleRu = "Водопровод на схеме",
+        rulesShortRu = "Поворачивайте секции труб так, чтобы вода прошла от источника до выходного клапана без утечек.",
+        domain = CognitiveDomain.ATTENTION,
+        requiredStarsToUnlock = 8,
+        unlockOrder = 3
+    ),
     MAHJONG(
         id = "mahjong",
         titleRu = "Маджонг",
         subtitleRu = "Разбор пирамиды",
         rulesShortRu = "Находите пары одинаковых свободных фишек, у которых открыта левая или правая сторона.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 10,
-        unlockOrder = 5
+        requiredStarsToUnlock = 65,
+        unlockOrder = 9
     ),
     ODD_ONE_OUT(
         id = "odd_one_out",
@@ -124,8 +142,8 @@ enum class GameType(
         subtitleRu = "Поиск отличий",
         rulesShortRu = "Найдите на поле единственный символ, отличающийся формой, поворотом или оттенком.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 36,
-        unlockOrder = 10
+        requiredStarsToUnlock = 88,
+        unlockOrder = 11
     ),
     COUNT_TARGETS(
         id = "count_targets",
@@ -133,8 +151,8 @@ enum class GameType(
         subtitleRu = "Подсчёт символов",
         rulesShortRu = "Быстро посчитайте, сколько заданных фигур находится на экране среди отвлекающих.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 56,
-        unlockOrder = 13
+        requiredStarsToUnlock = 138,
+        unlockOrder = 15
     ),
     SYMBOL_HUNTER(
         id = "symbol_hunter",
@@ -142,8 +160,8 @@ enum class GameType(
         subtitleRu = "Выбор по образцу",
         rulesShortRu = "Отметьте все плитки, совпадающие с целевым символом, избегая лишних нажатий.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 100,
-        unlockOrder = 18
+        requiredStarsToUnlock = 210,
+        unlockOrder = 20
     ),
     SHADOW_MATCH(
         id = "shadow_match",
@@ -151,8 +169,8 @@ enum class GameType(
         subtitleRu = "Поиск проекции",
         rulesShortRu = "Сопоставьте эталонную фигуру и её поворот с правильной тенью среди вариантов.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 156,
-        unlockOrder = 23
+        requiredStarsToUnlock = 288,
+        unlockOrder = 25
     ),
 
     // 3. MEMORY (5 games)
@@ -162,8 +180,8 @@ enum class GameType(
         subtitleRu = "Парные карты",
         rulesShortRu = "Открывайте карточки по две и запоминайте их расположение, чтобы собрать все пары.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 3,
-        unlockOrder = 3
+        requiredStarsToUnlock = 16,
+        unlockOrder = 4
     ),
     SEQUENCE_MEMORY(
         id = "sequence_memory",
@@ -171,8 +189,8 @@ enum class GameType(
         subtitleRu = "Световые цепи",
         rulesShortRu = "Запомните порядок вспышек на матрице и точно воспроизведите цепочку.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 42,
-        unlockOrder = 11
+        requiredStarsToUnlock = 100,
+        unlockOrder = 12
     ),
     NUMBER_FLASH(
         id = "number_flash",
@@ -180,8 +198,8 @@ enum class GameType(
         subtitleRu = "Вспышка цифр",
         rulesShortRu = "Запомните число, показанное на несколько мгновений, и введите его без ошибок.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 64,
-        unlockOrder = 14
+        requiredStarsToUnlock = 152,
+        unlockOrder = 16
     ),
     GRID_MEMORY(
         id = "grid_memory",
@@ -189,8 +207,8 @@ enum class GameType(
         subtitleRu = "Зрительный след",
         rulesShortRu = "Запомните расположение подсвеченных клеток и воспроизведите весь узор по памяти.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 110,
-        unlockOrder = 19
+        requiredStarsToUnlock = 225,
+        unlockOrder = 21
     ),
     MISSING_ITEM(
         id = "missing_item",
@@ -198,8 +216,8 @@ enum class GameType(
         subtitleRu = "Поиск исчезнувшего",
         rulesShortRu = "Запомните набор символов, затем укажите символ, который исчез с экрана.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 170,
-        unlockOrder = 24
+        requiredStarsToUnlock = 304,
+        unlockOrder = 26
     ),
 
     // 4. SPEED (5 games)
@@ -218,8 +236,8 @@ enum class GameType(
         subtitleRu = "Тест Струпа",
         rulesShortRu = "Выбирайте цвет чернил, которым написано слово, игнорируя смысл самого текста.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 30,
-        unlockOrder = 9
+        requiredStarsToUnlock = 76,
+        unlockOrder = 10
     ),
     BOUNCING_BALLS(
         id = "bouncing_balls",
@@ -227,8 +245,8 @@ enum class GameType(
         subtitleRu = "Выше или ниже всех",
         rulesShortRu = "Следите за прыгающими шарами и быстро выберите тот, который прыгает выше или ниже других.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 19,
-        unlockOrder = 7
+        requiredStarsToUnlock = 34,
+        unlockOrder = 6
     ),
     QUICK_COMPARE(
         id = "quick_compare",
@@ -236,8 +254,8 @@ enum class GameType(
         subtitleRu = "Скорость оценки",
         rulesShortRu = "Мгновенно сравните две величины и нажмите правильный знак: <, = или >.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 72,
-        unlockOrder = 15
+        requiredStarsToUnlock = 166,
+        unlockOrder = 17
     ),
     FAST_SORT(
         id = "fast_sort",
@@ -245,8 +263,8 @@ enum class GameType(
         subtitleRu = "Порядок на скорость",
         rulesShortRu = "Нажимайте числа на экране строго по возрастанию быстрее таймера.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 120,
-        unlockOrder = 20
+        requiredStarsToUnlock = 240,
+        unlockOrder = 22
     ),
 
     // 5. AGILITY (5 games)
@@ -256,8 +274,8 @@ enum class GameType(
         subtitleRu = "Захват поля",
         rulesShortRu = "Отрезайте участки поля и захватывайте территорию, уворачиваясь от энергетических сфер.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 6,
-        unlockOrder = 4
+        requiredStarsToUnlock = 25,
+        unlockOrder = 5
     ),
     AGILITY_CATCH(
         id = "agility_catch",
@@ -265,8 +283,8 @@ enum class GameType(
         subtitleRu = "Точность реакции",
         rulesShortRu = "Успевайте нажимать на целевые импульсы до их исчезновения и избегайте красных ловушек.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 81,
-        unlockOrder = 16
+        requiredStarsToUnlock = 180,
+        unlockOrder = 18
     ),
     MAZE_RUNNER(
         id = "maze_runner",
@@ -274,7 +292,7 @@ enum class GameType(
         subtitleRu = "Побег на время",
         rulesShortRu = "Проведите маркер через лабиринт к зелёному выходу с помощью джойстика до конца таймера.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 24,
+        requiredStarsToUnlock = 54,
         unlockOrder = 8
     ),
     REFLEX_SIGNAL(
@@ -283,8 +301,8 @@ enum class GameType(
         subtitleRu = "Мгновенный отклик",
         rulesShortRu = "Дождитесь зелёного сигнала и нажмите как можно быстрее, не попадаясь на ложные цвета.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 132,
-        unlockOrder = 21
+        requiredStarsToUnlock = 256,
+        unlockOrder = 23
     ),
     ORBIT_TAP(
         id = "orbit_tap",
@@ -292,8 +310,8 @@ enum class GameType(
         subtitleRu = "Тайминг орбиты",
         rulesShortRu = "Нажимайте кнопку ровно в тот момент, когда бегущий маркер входит в целевую дугу.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 185,
-        unlockOrder = 25
+        requiredStarsToUnlock = 320,
+        unlockOrder = 27
     );
 
     companion object {

@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -181,7 +183,7 @@ fun BouncingBallsGameScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
+                    AutoResizeText(
                         text = if (currentRound.askHighest) {
                             "Какой шар прыгает ВЫШЕ всех?"
                         } else {
@@ -189,8 +191,6 @@ fun BouncingBallsGameScreen(
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = accent,
-                        maxLines = 1,
-                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                     )
                 }
@@ -296,17 +296,15 @@ fun BouncingBallsGameScreen(
                                 .testTag("bouncing_ball_btn_${ball.index}"),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = ball.color),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                            contentPadding = CompactButtonPadding
                         ) {
-                            Text(
+                            AutoResizeText(
                                 text = "${ball.index + 1}",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = Color.White,
-                                maxLines = 1,
-                                softWrap = false
+                                color = Color.White
                             )
                         }
                     }

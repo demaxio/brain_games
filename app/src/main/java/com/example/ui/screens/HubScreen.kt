@@ -61,6 +61,8 @@ import com.example.domain.model.CognitiveDomain
 import com.example.domain.model.GameSummary
 import com.example.domain.model.GameType
 import com.example.ui.HubUiState
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.icon
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.StarGold
@@ -218,12 +220,10 @@ fun HubScreen(
                                         maxLines = 1,
                                         softWrap = false
                                     )
-                                    Text(
-                                        text = "${hubState.totalCompletedLevels}/1250",
+                                    AutoResizeText(
+                                        text = "${hubState.totalCompletedLevels}/${GameType.entries.sumOf { it.maxLevels }}",
                                         style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        softWrap = false
+                                        color = Color.White
                                     )
                                 }
                             }
@@ -242,15 +242,12 @@ fun HubScreen(
                                 .testTag("quick_train_button"),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            contentPadding = CompactButtonPadding
                         ) {
                             Icon(Icons.Filled.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Играть: ${quickPlayTarget.game.titleRu} (Ур.${quickPlayTarget.highestUnlockedLevel})",
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                            AutoResizeText(
+                                text = "Играть: ${quickPlayTarget.game.titleRu} (Ур.${quickPlayTarget.highestUnlockedLevel})"
                             )
                         }
                     }
@@ -447,12 +444,10 @@ fun GameCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
+                    AutoResizeText(
                         text = game.titleRu,
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Surface(
                         color = accent.copy(alpha = 0.14f),

@@ -23,17 +23,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Layers
@@ -46,7 +48,6 @@ import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Route
-import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.SportsBasketball
@@ -55,6 +56,7 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Traffic
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -66,6 +68,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -82,18 +85,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import com.example.domain.model.CognitiveDomain
 import com.example.domain.model.DomainStats
 import com.example.domain.model.GameType
@@ -102,6 +111,61 @@ import com.example.ui.theme.StarGold
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+val CompactButtonPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+
+@Composable
+fun AutoResizeText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    style: TextStyle = LocalTextStyle.current,
+    fontWeight: FontWeight? = null,
+    textAlign: TextAlign? = null,
+    maxLines: Int = 1,
+    minFontSize: TextUnit = 8.sp
+) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val baseSize = if (style.fontSize.isSpecified) style.fontSize else 14.sp
+    var resizedStyle by remember(text, style, fontWeight, maxLines, screenWidthDp) {
+        mutableStateOf(
+            if (fontWeight != null) style.copy(fontSize = baseSize, fontWeight = fontWeight)
+            else style.copy(fontSize = baseSize)
+        )
+    }
+    var readyToDraw by remember(text, style, fontWeight, maxLines, screenWidthDp) { mutableStateOf(false) }
+
+    Text(
+        text = text,
+        color = color,
+        maxLines = maxLines,
+        softWrap = maxLines > 1,
+        overflow = TextOverflow.Clip,
+        textAlign = textAlign,
+        style = resizedStyle,
+        onTextLayout = { result ->
+            if (result.didOverflowWidth || result.didOverflowHeight) {
+                val cur = resizedStyle.fontSize
+                val next = cur * 0.88f
+                if (next >= minFontSize) {
+                    resizedStyle = resizedStyle.copy(fontSize = next)
+                } else {
+                    if (cur != minFontSize) {
+                        resizedStyle = resizedStyle.copy(fontSize = minFontSize)
+                    }
+                    readyToDraw = true
+                }
+            } else {
+                readyToDraw = true
+            }
+        },
+        modifier = modifier.drawWithContent {
+            if (readyToDraw) {
+                drawContent()
+            }
+        }
+    )
+}
 
 fun CognitiveDomain.icon(): ImageVector = when (this) {
     CognitiveDomain.LOGIC -> Icons.Filled.Psychology
@@ -115,8 +179,10 @@ fun GameType.icon(): ImageVector = when (this) {
     GameType.SUDOKU -> Icons.Filled.GridOn
     GameType.WORD_CONNECT -> Icons.Filled.Spellcheck
     GameType.LOGIC_SCALES -> Icons.Filled.Balance
+    GameType.SHIKAKU -> Icons.Filled.Dashboard
     GameType.NUMBER_SEQUENCE -> Icons.Filled.Numbers
     GameType.CIRCUIT_LINK -> Icons.Filled.Cable
+    GameType.PIPES -> Icons.Filled.WaterDrop
     GameType.MAHJONG -> Icons.Filled.Layers
     GameType.ODD_ONE_OUT -> Icons.Filled.Visibility
     GameType.COUNT_TARGETS -> Icons.Filled.FilterCenterFocus
@@ -131,7 +197,7 @@ fun GameType.icon(): ImageVector = when (this) {
     GameType.STROOP_SPRINT -> Icons.Filled.Palette
     GameType.BOUNCING_BALLS -> Icons.Filled.SportsBasketball
     GameType.QUICK_COMPARE -> Icons.AutoMirrored.Filled.CompareArrows
-    GameType.FAST_SORT -> Icons.Filled.Sort
+    GameType.FAST_SORT -> Icons.AutoMirrored.Filled.Sort
     GameType.ANTIX -> Icons.Filled.Route
     GameType.AGILITY_CATCH -> Icons.Filled.TouchApp
     GameType.MAZE_RUNNER -> Icons.Filled.Explore
@@ -393,19 +459,17 @@ fun CognitiveRadarChart(
                             .background(dom.accentColor)
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(
+                    AutoResizeText(
                         text = dom.shortTitleRu,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false
+                        textAlign = TextAlign.Center
                     )
-                    Text(
+                    AutoResizeText(
                         text = "$score",
                         style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        softWrap = false
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -446,17 +510,15 @@ fun GamePlayScaffold(
                     }
                 },
                 title = {
-                    Column {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
+                            AutoResizeText(
                                 text = game.titleRu,
                                 style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                                modifier = Modifier.weight(1f, fill = false)
                             )
                             Surface(
                                 color = game.domain.accentColor.copy(alpha = 0.18f),
@@ -476,7 +538,7 @@ fun GamePlayScaffold(
                             }
                         }
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
@@ -498,12 +560,12 @@ fun GamePlayScaffold(
                                 softWrap = false
                             )
                             if (statusBadge != null) {
-                                Text(
+                                AutoResizeText(
                                     text = statusBadge,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = game.domain.accentColor,
-                                    maxLines = 1,
-                                    softWrap = false
+                                    minFontSize = 7.sp,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                             }
                         }
@@ -514,7 +576,7 @@ fun GamePlayScaffold(
                         onClick = { showHelp = true },
                         modifier = Modifier.testTag("game_help_button")
                     ) {
-                        Icon(Icons.Filled.HelpOutline, contentDescription = "Правила")
+                        Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Правила")
                     }
                     IconButton(
                         onClick = onRestart,
@@ -677,9 +739,9 @@ fun LevelResultOverlay(
                             .testTag("next_level_button"),
                         colors = ButtonDefaults.buttonColors(containerColor = accentColor),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                        contentPadding = CompactButtonPadding
                     ) {
-                        Text("Уровень ${level + 1}", maxLines = 1, softWrap = false)
+                        AutoResizeText("Уровень ${level + 1}")
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                     }
@@ -696,9 +758,9 @@ fun LevelResultOverlay(
                             .height(48.dp)
                             .testTag("back_to_levels_button"),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                        contentPadding = CompactButtonPadding
                     ) {
-                        Text("Уровни", maxLines = 1, softWrap = false)
+                        AutoResizeText("Уровни")
                     }
                     Button(
                         onClick = onRetry,
@@ -711,9 +773,9 @@ fun LevelResultOverlay(
                             contentColor = if (won) MaterialTheme.colorScheme.onSurface else Color.White
                         ),
                         shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                        contentPadding = CompactButtonPadding
                     ) {
-                        Text("Заново", maxLines = 1, softWrap = false)
+                        AutoResizeText("Заново")
                     }
                 }
             }

@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.ui.HubUiState
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NeuroEmerald
 import com.example.ui.theme.StarGold
@@ -208,9 +210,9 @@ fun SettingsScreen(
                         val remaining = (profile.starsForNextUnlock - profile.totalStars).coerceAtLeast(1)
                         "До следующей новой игры: ещё $remaining ★"
                     } else {
-                        "Все 25 игр открыты!"
+                        "Все ${profile.totalGamesCount} игр открыты!"
                     }
-                    Text(
+                    AutoResizeText(
                         text = nextText,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -272,11 +274,11 @@ fun SettingsScreen(
                                 .height(50.dp)
                                 .testTag("export_json_button"),
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                            contentPadding = CompactButtonPadding
                         ) {
                             Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Выгрузить", maxLines = 1, softWrap = false)
+                            AutoResizeText("Выгрузить")
                         }
 
                         OutlinedButton(
@@ -288,11 +290,11 @@ fun SettingsScreen(
                                 .height(50.dp)
                                 .testTag("import_json_button"),
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                            contentPadding = CompactButtonPadding
                         ) {
                             Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Загрузить", maxLines = 1, softWrap = false)
+                            AutoResizeText("Загрузить")
                         }
                     }
                 }
@@ -309,11 +311,9 @@ fun SettingsScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
+                    AutoResizeText(
                         text = "Управление данными",
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        softWrap = false
+                        style = MaterialTheme.typography.titleMedium
                     )
                     OutlinedButton(
                         onClick = { showResetConfirm = true },
@@ -324,11 +324,12 @@ fun SettingsScreen(
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         ),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = CompactButtonPadding
                     ) {
                         Icon(Icons.Filled.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Сбросить весь прогресс", maxLines = 1, softWrap = false)
+                        AutoResizeText("Сбросить весь прогресс")
                     }
                 }
             }

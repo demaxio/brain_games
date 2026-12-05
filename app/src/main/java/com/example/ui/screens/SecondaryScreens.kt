@@ -58,7 +58,9 @@ import androidx.compose.ui.unit.dp
 import com.example.domain.model.GameLevelStats
 import com.example.domain.model.GameType
 import com.example.ui.HubUiState
+import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CognitiveRadarChart
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.StarsRow
 import com.example.ui.components.formatDuration
 import com.example.ui.components.icon
@@ -80,14 +82,12 @@ fun DomainsScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
+                AutoResizeText(
                     text = "Разделы тренировки",
-                    style = MaterialTheme.typography.headlineMedium,
-                    maxLines = 1,
-                    softWrap = false
+                    style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
-                    text = "5 когнитивных направлений • по 5 игр (50 уровней) в каждом.",
+                    text = "${GameType.entries.size} игр в 5 когнитивных разделах • по 50 уровней в каждой.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -130,12 +130,9 @@ fun DomainsScreen(
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
+                            AutoResizeText(
                                 text = domain.titleRu,
-                                style = MaterialTheme.typography.titleLarge,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                                style = MaterialTheme.typography.titleLarge
                             )
                             Text(
                                 text = domain.descriptionRu,
@@ -216,11 +213,9 @@ fun DomainsScreen(
                                         tint = accent,
                                         modifier = Modifier.size(18.dp)
                                     )
-                                    Text(
+                                    AutoResizeText(
                                         text = "${summary.game.titleRu} (${summary.highestUnlockedLevel}/50)",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        maxLines = 1,
-                                        softWrap = false
+                                        style = MaterialTheme.typography.labelLarge
                                     )
                                 }
                             }
@@ -534,15 +529,12 @@ fun LevelMapScreen(
                                 .testTag("continue_level_button"),
                             colors = ButtonDefaults.buttonColors(containerColor = accent),
                             shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                            contentPadding = CompactButtonPadding
                         ) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Уровень $nextLevel • ${levelTierLabel(nextLevel)}",
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                            AutoResizeText(
+                                text = "Уровень $nextLevel • ${levelTierLabel(nextLevel)}"
                             )
                         }
                     }

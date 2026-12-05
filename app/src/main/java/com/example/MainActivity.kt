@@ -50,6 +50,7 @@ import com.example.data.local.AppDatabase
 import com.example.data.repository.BrainRepository
 import com.example.domain.model.GameType
 import com.example.ui.MainViewModel
+import com.example.ui.components.AutoResizeText
 import com.example.ui.games.AgilityCatchGameScreen
 import com.example.ui.games.AntixGameScreen
 import com.example.ui.games.BouncingBallsGameScreen
@@ -66,10 +67,12 @@ import com.example.ui.games.NumberSequenceGameScreen
 import com.example.ui.games.OddOneOutGameScreen
 import com.example.ui.games.OrbitTapGameScreen
 import com.example.ui.games.PairMatchGameScreen
+import com.example.ui.games.PipesGameScreen
 import com.example.ui.games.QuickCompareGameScreen
 import com.example.ui.games.ReflexSignalGameScreen
 import com.example.ui.games.SequenceMemoryGameScreen
 import com.example.ui.games.ShadowMatchGameScreen
+import com.example.ui.games.ShikakuGameScreen
 import com.example.ui.games.SpeedMathGameScreen
 import com.example.ui.games.StroopSprintGameScreen
 import com.example.ui.games.SudokuGameScreen
@@ -181,7 +184,7 @@ fun NeuroChallengeApp() {
                                         contentDescription = dest.label
                                     )
                                 },
-                                label = { Text(dest.label, maxLines = 1, softWrap = false) },
+                                label = { AutoResizeText(dest.label) },
                                 modifier = Modifier.testTag("nav_${dest.route}")
                             )
                         }
@@ -220,7 +223,7 @@ fun NeuroChallengeApp() {
                                         contentDescription = dest.label
                                     )
                                 },
-                                label = { Text(dest.label, maxLines = 1, softWrap = false) }
+                                label = { AutoResizeText(dest.label) }
                             )
                         }
                     }
@@ -309,8 +312,10 @@ fun NeuroChallengeApp() {
                                 GameType.SUDOKU -> SudokuGameScreen(level, onBack, onNextLevel, onResult)
                                 GameType.WORD_CONNECT -> WordConnectGameScreen(level, onBack, onNextLevel, onResult)
                                 GameType.LOGIC_SCALES -> LogicScalesGameScreen(level, onBack, onNextLevel, onResult)
+                                GameType.SHIKAKU -> ShikakuGameScreen(level, onBack, onNextLevel, onResult)
                                 GameType.NUMBER_SEQUENCE -> NumberSequenceGameScreen(level, onBack, onNextLevel, onResult)
                                 GameType.CIRCUIT_LINK -> CircuitLinkGameScreen(level, onBack, onNextLevel, onResult)
+                                GameType.PIPES -> PipesGameScreen(level, onBack, onNextLevel, onResult)
                                 GameType.MAHJONG -> MahjongGameScreen(level, onBack, onNextLevel, onResult)
                                 GameType.ODD_ONE_OUT -> OddOneOutGameScreen(level, onBack, onNextLevel, onResult)
                                 GameType.COUNT_TARGETS -> CountTargetsGameScreen(level, onBack, onNextLevel, onResult)

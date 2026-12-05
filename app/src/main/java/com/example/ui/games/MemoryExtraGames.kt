@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.AcUnit
-import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Eco
@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -122,12 +124,10 @@ fun NumberFlashGameScreen(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
+                AutoResizeText(
                     text = if (showing) "Запомните код!" else "Введите запомненный код",
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (showing) accent else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    softWrap = false
+                    color = if (showing) accent else MaterialTheme.colorScheme.onSurface
                 )
 
                 Card(
@@ -136,19 +136,17 @@ fun NumberFlashGameScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         val display = if (showing) targetCode else typedCode.padEnd(digitCount, '•')
-                        Text(
+                        AutoResizeText(
                             text = display,
                             style = MaterialTheme.typography.displayLarge.copy(
                                 fontFamily = JetBrainsMonoFontFamily,
                                 letterSpacing = 4.sp
                             ),
-                            color = if (showing) accent else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false
+                            color = if (showing) accent else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -206,16 +204,14 @@ fun NumberFlashGameScreen(
                                         containerColor = if (key == "OK") accent else MaterialTheme.colorScheme.surface,
                                         contentColor = if (key == "OK") Color.White else MaterialTheme.colorScheme.onSurface
                                     ),
-                                    contentPadding = PaddingValues(4.dp)
+                                    contentPadding = CompactButtonPadding
                                 ) {
                                     if (key == "DEL") {
-                                        Icon(Icons.Filled.Backspace, contentDescription = "Удалить", modifier = Modifier.size(20.dp))
+                                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Удалить", modifier = Modifier.size(20.dp))
                                     } else {
-                                        Text(
+                                        AutoResizeText(
                                             text = key,
-                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                            maxLines = 1,
-                                            softWrap = false
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily)
                                         )
                                     }
                                 }
@@ -311,12 +307,10 @@ fun GridMemoryGameScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
+                AutoResizeText(
                     text = if (showing) "Запомните подсвеченные клетки" else "Отметьте ${pattern.size - picked.size} клеток",
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (showing) accent else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    softWrap = false
+                    color = if (showing) accent else MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(20.dp))
 
@@ -481,12 +475,10 @@ fun MissingItemGameScreen(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
+                AutoResizeText(
                     text = if (showingAll) "Запомните все символы" else "Какой символ пропал?",
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (showingAll) accent else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    softWrap = false
+                    color = if (showingAll) accent else MaterialTheme.colorScheme.onSurface
                 )
 
                 val visible = if (showingAll) fullList else fullList.filter { it != missingOne }

@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -72,28 +74,28 @@ import kotlin.random.Random
 
 private data class MahjongSymbol(
     val id: Int,
-    val label: String,
+    val title: String,
     val icon: ImageVector,
     val color: Color
 )
 
 private val MAHJONG_SYMBOLS = listOf(
-    MahjongSymbol(0, "竹", Icons.Filled.Eco, Color(0xFF10B981)),
-    MahjongSymbol(1, "火", Icons.Filled.LocalFireDepartment, Color(0xFFF43F5E)),
-    MahjongSymbol(2, "水", Icons.Filled.Waves, Color(0xFF06B6D4)),
-    MahjongSymbol(3, "星", Icons.Filled.Star, Color(0xFFF59E0B)),
-    MahjongSymbol(4, "月", Icons.Filled.NightsStay, Color(0xFF818CF8)),
-    MahjongSymbol(5, "日", Icons.Filled.WbSunny, Color(0xFFFB923C)),
-    MahjongSymbol(6, "花", Icons.Filled.Spa, Color(0xFFEC4899)),
-    MahjongSymbol(7, "雪", Icons.Filled.AcUnit, Color(0xFF38BDF8)),
-    MahjongSymbol(8, "雷", Icons.Filled.Bolt, Color(0xFFEAB308)),
-    MahjongSymbol(9, "玉", Icons.Filled.Diamond, Color(0xFFA855F7)),
-    MahjongSymbol(10, "心", Icons.Filled.Favorite, Color(0xFFE11D48)),
-    MahjongSymbol(11, "音", Icons.Filled.MusicNote, Color(0xFF14B8A6)),
-    MahjongSymbol(12, "角", Icons.Filled.ChangeHistory, Color(0xFF6366F1)),
-    MahjongSymbol(13, "六", Icons.Filled.Hexagon, Color(0xFF22C55E)),
-    MahjongSymbol(14, "光", Icons.Filled.AutoAwesome, Color(0xFFFBBF24)),
-    MahjongSymbol(15, "龍", Icons.Filled.Pets, Color(0xFFFB7185))
+    MahjongSymbol(0, "Лист", Icons.Filled.Eco, Color(0xFF10B981)),
+    MahjongSymbol(1, "Огонь", Icons.Filled.LocalFireDepartment, Color(0xFFF43F5E)),
+    MahjongSymbol(2, "Волна", Icons.Filled.Waves, Color(0xFF06B6D4)),
+    MahjongSymbol(3, "Звезда", Icons.Filled.Star, Color(0xFFF59E0B)),
+    MahjongSymbol(4, "Луна", Icons.Filled.NightsStay, Color(0xFF818CF8)),
+    MahjongSymbol(5, "Солнце", Icons.Filled.WbSunny, Color(0xFFFB923C)),
+    MahjongSymbol(6, "Цветок", Icons.Filled.Spa, Color(0xFFEC4899)),
+    MahjongSymbol(7, "Снег", Icons.Filled.AcUnit, Color(0xFF38BDF8)),
+    MahjongSymbol(8, "Молния", Icons.Filled.Bolt, Color(0xFFEAB308)),
+    MahjongSymbol(9, "Кристалл", Icons.Filled.Diamond, Color(0xFFA855F7)),
+    MahjongSymbol(10, "Сердце", Icons.Filled.Favorite, Color(0xFFE11D48)),
+    MahjongSymbol(11, "Нота", Icons.Filled.MusicNote, Color(0xFF14B8A6)),
+    MahjongSymbol(12, "Треугольник", Icons.Filled.ChangeHistory, Color(0xFF6366F1)),
+    MahjongSymbol(13, "Шестиугольник", Icons.Filled.Hexagon, Color(0xFF22C55E)),
+    MahjongSymbol(14, "Искра", Icons.Filled.AutoAwesome, Color(0xFFFBBF24)),
+    MahjongSymbol(15, "Символ", Icons.Filled.Pets, Color(0xFFFB7185))
 )
 
 private data class MahjongTile(
@@ -352,21 +354,23 @@ fun MahjongGameScreen(
                                     .testTag("mahjong_tile_${tile.uid}"),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
+                                Box(
+                                    modifier = Modifier.fillMaxSize().padding(3.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = sym.icon,
-                                        contentDescription = sym.label,
+                                        contentDescription = sym.title,
                                         tint = if (isFree) sym.color else sym.color.copy(alpha = 0.5f),
-                                        modifier = Modifier.size((tileW.value * 0.42f).dp)
+                                        modifier = Modifier.size((tileW.value * 0.54f).dp)
                                     )
                                     Text(
-                                        text = sym.label,
-                                        fontSize = 10.sp,
+                                        text = "${sym.id + 1}",
+                                        fontSize = 8.sp,
+                                        fontFamily = JetBrainsMonoFontFamily,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isFree) Color(0xFF1E293B) else Color(0xFF475569)
+                                        color = if (isFree) sym.color.copy(alpha = 0.85f) else Color(0xFF64748B),
+                                        modifier = Modifier.align(Alignment.TopStart)
                                     )
                                 }
                             }
@@ -392,11 +396,12 @@ fun MahjongGameScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .testTag("mahjong_hint_button")
+                            .testTag("mahjong_hint_button"),
+                        contentPadding = CompactButtonPadding
                     ) {
                         Icon(Icons.Filled.Lightbulb, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Подсказка")
+                        AutoResizeText("Подсказка")
                     }
                     OutlinedButton(
                         onClick = {
@@ -411,11 +416,12 @@ fun MahjongGameScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .testTag("mahjong_shuffle_button")
+                            .testTag("mahjong_shuffle_button"),
+                        contentPadding = CompactButtonPadding
                     ) {
                         Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Перемешать")
+                        AutoResizeText("Перемешать")
                     }
                 }
             }

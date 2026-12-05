@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import kotlinx.coroutines.delay
@@ -164,16 +166,18 @@ fun StroopSprintGameScreen(
                             .padding(vertical = 44.dp, horizontal = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
+                        AutoResizeText(
                             text = "Выберите ЦВЕТ букв (не слово!)",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(14.dp))
-                        Text(
+                        AutoResizeText(
                             text = prompt.wordColor.nameRu,
-                            fontSize = 36.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.displayLarge.copy(
+                                fontSize = 36.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            ),
                             color = prompt.inkColor.color
                         )
                     }
@@ -222,15 +226,18 @@ fun StroopSprintGameScreen(
                                         .height(60.dp)
                                         .testTag("stroop_btn_${choice.id}"),
                                     shape = RoundedCornerShape(16.dp),
+                                    contentPadding = CompactButtonPadding,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = choice.color,
                                         contentColor = if (choice.id == 3) Color.Black else Color.White
                                     )
                                 ) {
-                                    Text(
+                                    AutoResizeText(
                                         text = choice.nameRu,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        )
                                     )
                                 }
                             }

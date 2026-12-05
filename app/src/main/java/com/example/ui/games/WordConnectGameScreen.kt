@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Shuffle
@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -294,19 +296,22 @@ fun WordConnectGameScreen(
                             .width(240.dp)
                             .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
+                        Box(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AutoResizeText(
                                 text = currentWord.ifEmpty { "Соедините буквы" },
                                 style = MaterialTheme.typography.titleLarge.copy(
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 3.sp
+                                    letterSpacing = 2.sp
                                 ),
                                 color = if (currentWord.isNotEmpty()) accent else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                     if (feedbackMsg != null) {
-                        Text(
+                        AutoResizeText(
                             text = feedbackMsg!!,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -456,8 +461,9 @@ fun WordConnectGameScreen(
                             selectedIndices.clear()
                         },
                         modifier = Modifier
-                            .height(48.dp)
-                            .testTag("word_shuffle_button")
+                            .size(52.dp, 48.dp)
+                            .testTag("word_shuffle_button"),
+                        contentPadding = CompactButtonPadding
                     ) {
                         Icon(Icons.Filled.Shuffle, contentDescription = "Перемешать")
                     }
@@ -468,10 +474,11 @@ fun WordConnectGameScreen(
                             }
                         },
                         modifier = Modifier
-                            .height(48.dp)
-                            .testTag("word_backspace_button")
+                            .size(52.dp, 48.dp)
+                            .testTag("word_backspace_button"),
+                        contentPadding = CompactButtonPadding
                     ) {
-                        Icon(Icons.Filled.Backspace, contentDescription = "Удалить букву")
+                        Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Удалить букву")
                     }
                     Button(
                         onClick = { submitCurrentWord() },
@@ -480,11 +487,12 @@ fun WordConnectGameScreen(
                             .weight(1f)
                             .height(48.dp)
                             .testTag("word_submit_button"),
-                        colors = ButtonDefaults.buttonColors(containerColor = accent)
+                        colors = ButtonDefaults.buttonColors(containerColor = accent),
+                        contentPadding = CompactButtonPadding
                     ) {
                         Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Ввести")
+                        AutoResizeText("Ввести")
                     }
                     OutlinedButton(
                         onClick = {
@@ -499,8 +507,9 @@ fun WordConnectGameScreen(
                             }
                         },
                         modifier = Modifier
-                            .height(48.dp)
-                            .testTag("word_hint_button")
+                            .size(52.dp, 48.dp)
+                            .testTag("word_hint_button"),
+                        contentPadding = CompactButtonPadding
                     ) {
                         Icon(Icons.Filled.Lightbulb, contentDescription = "Подсказка")
                     }

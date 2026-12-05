@@ -54,6 +54,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -178,7 +180,7 @@ fun CountTargetsGameScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Сколько таких фигур:", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                        AutoResizeText("Сколько таких фигур:", style = MaterialTheme.typography.titleMedium)
                         Icon(ATT_ICONS[tgtId].first, contentDescription = null, tint = ATT_ICONS[tgtId].second, modifier = Modifier.size(28.dp))
                     }
                 }
@@ -246,13 +248,12 @@ fun CountTargetsGameScreen(
                             },
                             modifier = Modifier.weight(1f).height(56.dp).testTag("count_opt_$opt"),
                             shape = RoundedCornerShape(14.dp),
+                            contentPadding = CompactButtonPadding,
                             colors = ButtonDefaults.buttonColors(containerColor = accent)
                         ) {
-                            Text(
+                            AutoResizeText(
                                 text = "$opt",
-                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-                                maxLines = 1,
-                                softWrap = false
+                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily)
                             )
                         }
                     }
@@ -363,7 +364,7 @@ fun SymbolHunterGameScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Нажмите на все:", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                        AutoResizeText("Нажмите на все:", style = MaterialTheme.typography.titleMedium)
                         Icon(ATT_ICONS[targetIdx].first, contentDescription = null, tint = ATT_ICONS[targetIdx].second, modifier = Modifier.size(28.dp))
                     }
                 }
@@ -508,7 +509,7 @@ fun ShadowMatchGameScreen(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Найдите точную тень фигуры", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                AutoResizeText("Найдите точную тень фигуры", style = MaterialTheme.typography.titleMedium)
 
                 Box(
                     modifier = Modifier

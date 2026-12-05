@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -210,13 +212,13 @@ fun SpeedMathGameScreen(
                             .padding(vertical = 42.dp, horizontal = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
+                        AutoResizeText(
                             text = "Решите как можно быстрее",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(12.dp))
-                        Text(
+                        AutoResizeText(
                             text = currentQuestion.expression,
                             style = MaterialTheme.typography.displayLarge.copy(
                                 fontFamily = JetBrainsMonoFontFamily,
@@ -274,12 +276,13 @@ fun SpeedMathGameScreen(
                                         .height(68.dp)
                                         .testTag("math_option_$optIdx"),
                                     shape = RoundedCornerShape(18.dp),
+                                    contentPadding = CompactButtonPadding,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.surface,
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     )
                                 ) {
-                                    Text(
+                                    AutoResizeText(
                                         text = "$option",
                                         style = MaterialTheme.typography.headlineMedium.copy(
                                             fontFamily = JetBrainsMonoFontFamily,

@@ -42,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.GameType
+import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
 import kotlinx.coroutines.delay
@@ -122,7 +124,7 @@ fun ReflexSignalGameScreen(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(feedback, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                AutoResizeText(feedback, style = MaterialTheme.typography.titleMedium)
 
                 val circleColor = when (signalState) {
                     0 -> Color(0xFFEF4444)
@@ -267,7 +269,7 @@ fun OrbitTapGameScreen(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Попадите в зелёную дугу", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+                AutoResizeText("Попадите в зелёную дугу", style = MaterialTheme.typography.titleMedium)
 
                 Box(
                     modifier = Modifier.size(250.dp),
@@ -349,9 +351,9 @@ fun OrbitTapGameScreen(
                     modifier = Modifier.fillMaxWidth().height(60.dp).testTag("orbit_tap_button"),
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accent),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                    contentPadding = CompactButtonPadding
                 ) {
-                    Text("ПОПАСТЬ!", fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    AutoResizeText("ПОПАСТЬ!", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp))
                 }
             }
 
