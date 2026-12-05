@@ -313,7 +313,7 @@ fun AntixGameScreen(
         level = level,
         elapsedMs = elapsedMs,
         score = score,
-        statusBadge = "Захват: $percent%/$targetPercent%",
+        statusBadge = "Захват: $percent%/$targetPercent% • Шары: ${orbs.size}",
         onBack = onBack,
         onRestart = { runKey++ }
     ) { modifier ->

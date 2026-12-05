@@ -521,6 +521,11 @@ fun LevelMapScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(game.rulesShortRu, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = "Нажмите на любой открытый уровень ниже, чтобы пройти или перепройти его на 3 ★.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = accent
+                        )
                         Button(
                             onClick = { onSelectLevel(nextLevel) },
                             modifier = Modifier

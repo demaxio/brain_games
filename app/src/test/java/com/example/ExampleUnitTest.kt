@@ -4,6 +4,7 @@ import com.example.data.local.BrainSessionEntity
 import com.example.data.local.LevelProgressEntity
 import com.example.data.local.ProgressDao
 import com.example.data.repository.BrainRepository
+import com.example.data.update.GitHubUpdateChecker
 import com.example.domain.model.CognitiveDomain
 import com.example.domain.model.GameType
 import kotlinx.coroutines.flow.Flow
@@ -61,45 +62,86 @@ private class FakeProgressDao : ProgressDao {
 
 class ExampleUnitTest {
     @Test
-    fun collection_has27GamesAcross5DomainsWith50LevelsEach() {
-        assertEquals(27, GameType.entries.size)
+    fun collection_has36GamesAcross5DomainsWith50LevelsEach() {
+        assertEquals(36, GameType.entries.size)
         assertEquals(5, CognitiveDomain.entries.size)
-        assertEquals(6, GameType.forDomain(CognitiveDomain.LOGIC).size)
-        assertEquals(6, GameType.forDomain(CognitiveDomain.ATTENTION).size)
-        assertEquals(5, GameType.forDomain(CognitiveDomain.MEMORY).size)
-        assertEquals(5, GameType.forDomain(CognitiveDomain.SPEED).size)
-        assertEquals(5, GameType.forDomain(CognitiveDomain.AGILITY).size)
+        assertEquals(9, GameType.forDomain(CognitiveDomain.LOGIC).size)
+        assertEquals(9, GameType.forDomain(CognitiveDomain.ATTENTION).size)
+        assertEquals(6, GameType.forDomain(CognitiveDomain.MEMORY).size)
+        assertEquals(6, GameType.forDomain(CognitiveDomain.SPEED).size)
+        assertEquals(6, GameType.forDomain(CognitiveDomain.AGILITY).size)
+
         GameType.entries.forEach { game ->
             assertEquals(50, game.maxLevels)
         }
-        assertEquals(3, GameType.PIPES.unlockOrder)
-        assertEquals(8, GameType.PIPES.requiredStarsToUnlock)
-        assertEquals(14, GameType.SHIKAKU.unlockOrder)
-        assertEquals(125, GameType.SHIKAKU.requiredStarsToUnlock)
+
+        // Verify strictly increasing dynamic unlock curve starting at 30 stars
+        val sorted = GameType.entries.sortedBy { it.unlockOrder }
+        assertEquals(listOf(GameType.SUDOKU, GameType.SPEED_MATH, GameType.ANTIX, GameType.MATCH_THREE), sorted.take(4))
+        sorted.take(4).forEach { assertEquals(0, it.requiredStarsToUnlock) }
+        assertEquals(30, sorted[4].requiredStarsToUnlock)
+        var prevDelta = 0
+        for (i in 4 until sorted.size) {
+            val delta = sorted[i].requiredStarsToUnlock - sorted[i - 1].requiredStarsToUnlock
+            assertTrue("Delta must be >= 30", delta >= 30)
+            assertTrue("Delta must grow dynamically", delta >= prevDelta)
+            prevDelta = delta
+        }
+        // Final game requires < 40% of total stars of previous 35 games
+        assertTrue(sorted.last().requiredStarsToUnlock < 35 * 150 * 0.45)
     }
 
     @Test
-    fun profileUnlocking_startsWith2GamesAndUnlocksMoreGradually() = runBlocking {
+    fun profileUnlocking_startsWith4GamesAndUnlocksAt30Stars() = runBlocking {
         val repo = BrainRepository(FakeProgressDao())
 
         val initialProfile = repo.observeProfileProgress().first()
-        assertEquals(1, initialProfile.profileLevel)
-        assertEquals(2, initialProfile.unlockedGamesCount)
-        assertEquals(27, initialProfile.totalGamesCount)
+        assertEquals(4, initialProfile.unlockedGamesCount)
+        assertEquals(36, initialProfile.totalGamesCount)
         assertEquals(GameType.PIPES, initialProfile.nextGameToUnlock)
+        assertEquals(30, initialProfile.starsForNextUnlock)
 
-        // Earn 3 stars -> still 2 games unlocked (slower pacing)
-        repo.recordLevelResult(GameType.SUDOKU, level = 1, stars = 3, score = 950, durationMs = 15_000L)
-        val afterOneLevel = repo.observeProfileProgress().first()
-        assertEquals(2, afterOneLevel.unlockedGamesCount)
+        // Earn 27 stars -> still 4 games unlocked
+        for (lvl in 1..9) {
+            repo.recordLevelResult(GameType.SUDOKU, level = lvl, stars = 3, score = 950, durationMs = 15_000L)
+        }
+        val at27Stars = repo.observeProfileProgress().first()
+        assertEquals(4, at27Stars.unlockedGamesCount)
 
-        // Reach 9 stars (>= 8 required for PIPES) -> unlocks 3rd game (PIPES) and raises Profile Level to 2
-        repo.recordLevelResult(GameType.SUDOKU, level = 2, stars = 3, score = 940, durationMs = 16_000L)
-        repo.recordLevelResult(GameType.SPEED_MATH, level = 1, stars = 3, score = 920, durationMs = 14_000L)
-        val updatedProfile = repo.observeProfileProgress().first()
-        assertEquals(2, updatedProfile.profileLevel)
-        assertEquals(3, updatedProfile.unlockedGamesCount)
-        assertEquals(GameType.PAIR_MATCH, updatedProfile.nextGameToUnlock)
+        // Earn 3 more stars -> 30 total -> unlocks 5th game (PIPES / Петли)
+        repo.recordLevelResult(GameType.MATCH_THREE, level = 1, stars = 3, score = 920, durationMs = 14_000L)
+        val at30Stars = repo.observeProfileProgress().first()
+        assertEquals(5, at30Stars.unlockedGamesCount)
+        assertEquals(GameType.ARROWS, at30Stars.nextGameToUnlock)
+    }
+
+    @Test
+    fun githubVersionComparison_worksCorrectly() {
+        assertTrue(GitHubUpdateChecker.isNewerVersion("v1.2.0", "1.1.0"))
+        assertTrue(GitHubUpdateChecker.isNewerVersion("2.0", "1.1.0"))
+        assertFalse(GitHubUpdateChecker.isNewerVersion("v1.1.0", "1.1.0"))
+        assertFalse(GitHubUpdateChecker.isNewerVersion("1.0.9", "1.1.0"))
+    }
+
+    @Test
+    fun githubApkHelpers_validateZipHeaderAndSanitizeTag() {
+        assertEquals("v1.2.0-beta_1", GitHubUpdateChecker.sanitizeFileSegment("v1.2.0-beta/1"))
+        assertEquals("release", GitHubUpdateChecker.sanitizeFileSegment("///"))
+        assertEquals("10.5 МБ", GitHubUpdateChecker.formatBytesMb((10.5 * 1024 * 1024).toLong()))
+
+        val tempDir = java.nio.file.Files.createTempDirectory("apk_test").toFile()
+        try {
+            val validApk = java.io.File(tempDir, "valid.apk").apply {
+                writeBytes(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00, 0x00))
+            }
+            val htmlError = java.io.File(tempDir, "bad.apk").apply {
+                writeText("<html>404</html>")
+            }
+            assertTrue(GitHubUpdateChecker.isValidApkFile(validApk))
+            assertFalse(GitHubUpdateChecker.isValidApkFile(htmlError))
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 
     @Test

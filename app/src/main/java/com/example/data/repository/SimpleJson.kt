@@ -19,9 +19,13 @@ internal object SimpleJson {
         append('"')
     }
 
-    fun parseObject(input: String): Map<String, Any?> {
+    fun parseAny(input: String): Any? {
         val parser = Parser(input)
-        val res = parser.readValue()
+        return parser.readValue()
+    }
+
+    fun parseObject(input: String): Map<String, Any?> {
+        val res = parseAny(input)
         @Suppress("UNCHECKED_CAST")
         return res as? Map<String, Any?> ?: throw IllegalArgumentException("Ожидался JSON-объект")
     }

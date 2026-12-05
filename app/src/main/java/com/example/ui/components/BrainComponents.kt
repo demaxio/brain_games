@@ -23,10 +23,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.TrendingFlat
 import androidx.compose.material.icons.filled.Balance
 import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material.icons.filled.Calculate
@@ -36,11 +38,14 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Psychology
@@ -48,15 +53,17 @@ import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.SportsBasketball
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Traffic
+import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Wallpaper
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -182,23 +189,32 @@ fun GameType.icon(): ImageVector = when (this) {
     GameType.SHIKAKU -> Icons.Filled.Dashboard
     GameType.NUMBER_SEQUENCE -> Icons.Filled.Numbers
     GameType.CIRCUIT_LINK -> Icons.Filled.Cable
-    GameType.PIPES -> Icons.Filled.WaterDrop
+    GameType.CONNECT_DOTS -> Icons.Filled.Timeline
+    GameType.BLOCK_ESCAPE -> Icons.Filled.OpenWith
+    GameType.MOLECULES -> Icons.Filled.Science
+    GameType.PIPES -> Icons.Filled.Loop
+    GameType.ARROWS -> Icons.AutoMirrored.Filled.TrendingFlat
+    GameType.TANGRAM -> Icons.Filled.Extension
+    GameType.MATCH_THREE -> Icons.Filled.ViewModule
     GameType.MAHJONG -> Icons.Filled.Layers
     GameType.ODD_ONE_OUT -> Icons.Filled.Visibility
     GameType.COUNT_TARGETS -> Icons.Filled.FilterCenterFocus
     GameType.SYMBOL_HUNTER -> Icons.Filled.Radar
     GameType.SHADOW_MATCH -> Icons.Filled.Wallpaper
     GameType.PAIR_MATCH -> Icons.Filled.Extension
+    GameType.MEMORY_TRAIL -> Icons.AutoMirrored.Filled.DirectionsWalk
     GameType.SEQUENCE_MEMORY -> Icons.Filled.Memory
     GameType.NUMBER_FLASH -> Icons.Filled.Pin
     GameType.GRID_MEMORY -> Icons.Filled.GridView
     GameType.MISSING_ITEM -> Icons.Filled.QuestionMark
     GameType.SPEED_MATH -> Icons.Filled.Calculate
+    GameType.BLOCK_FIT -> Icons.Filled.GridView
     GameType.STROOP_SPRINT -> Icons.Filled.Palette
     GameType.BOUNCING_BALLS -> Icons.Filled.SportsBasketball
     GameType.QUICK_COMPARE -> Icons.AutoMirrored.Filled.CompareArrows
     GameType.FAST_SORT -> Icons.AutoMirrored.Filled.Sort
     GameType.ANTIX -> Icons.Filled.Route
+    GameType.ROPE_UNTANGLE -> Icons.Filled.Hub
     GameType.AGILITY_CATCH -> Icons.Filled.TouchApp
     GameType.MAZE_RUNNER -> Icons.Filled.Explore
     GameType.REFLEX_SIGNAL -> Icons.Filled.Traffic
@@ -606,12 +622,22 @@ fun GamePlayScaffold(
     if (showHelp) {
         AlertDialog(
             onDismissRequest = { showHelp = false },
-            title = { Text("${game.titleRu} — Правила") },
+            title = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(game.icon(), contentDescription = null, tint = game.domain.accentColor)
+                    AutoResizeText("${game.titleRu} — Обучение")
+                }
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(game.rulesShortRu, style = MaterialTheme.typography.bodyMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TutorialSectionBlock("Цель игры", game.tutorialGoalRu, game.domain.accentColor)
+                    TutorialSectionBlock("Управление", game.tutorialControlRu, game.domain.accentColor)
+                    TutorialSectionBlock("Совет на 3 ★", game.tutorialTipRu, StarGold)
                     Text(
-                        "Раздел: ${game.domain.titleRu}\nУровень $level из 50 (${levelTierLabel(level)})",
+                        "Раздел: ${game.domain.titleRu} • Уровень $level/50 (${levelTierLabel(level)})",
                         style = MaterialTheme.typography.labelMedium,
                         color = game.domain.accentColor
                     )
@@ -623,6 +649,136 @@ fun GamePlayScaffold(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun TutorialSectionBlock(
+    heading: String,
+    body: String,
+    accentColor: Color
+) {
+    Surface(
+        color = accentColor.copy(alpha = 0.09f),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = accentColor,
+                maxLines = 1,
+                softWrap = false
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+fun GameTutorialGateScreen(
+    game: GameType,
+    level: Int,
+    onStartGame: () -> Unit,
+    onBack: () -> Unit
+) {
+    val accent = game.domain.accentColor
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 520.dp)
+                .border(1.5.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(24.dp)),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(accent.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = game.icon(),
+                            contentDescription = game.titleRu,
+                            tint = accent,
+                            modifier = Modifier.size(30.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        AutoResizeText(
+                            text = "Обучение: ${game.titleRu}",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                        AutoResizeText(
+                            text = "${game.domain.titleRu} • Уровень $level",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accent
+                        )
+                    }
+                }
+
+                TutorialSectionBlock("Цель игры", game.tutorialGoalRu, accent)
+                TutorialSectionBlock("Как управлять", game.tutorialControlRu, accent)
+                TutorialSectionBlock("Как получить 3 ★", game.tutorialTipRu, StarGold)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                            .testTag("tutorial_back_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = CompactButtonPadding
+                    ) {
+                        AutoResizeText("К уровням")
+                    }
+                    Button(
+                        onClick = onStartGame,
+                        modifier = Modifier
+                            .weight(1.4f)
+                            .height(50.dp)
+                            .testTag("tutorial_start_button"),
+                        colors = ButtonDefaults.buttonColors(containerColor = accent),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = CompactButtonPadding
+                    ) {
+                        AutoResizeText("Начать игру")
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                    }
+                }
+            }
+        }
     }
 }
 

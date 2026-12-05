@@ -387,7 +387,7 @@ fun HubScreen(
                 GameCard(
                     summary = summary,
                     onOpenLevels = { onOpenGameLevels(summary.game) },
-                    onQuickPlay = { onPlayGameLevel(summary.game, summary.highestUnlockedLevel) }
+                    onQuickPlay = { onOpenGameLevels(summary.game) }
                 )
             }
         }

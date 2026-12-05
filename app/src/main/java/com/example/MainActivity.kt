@@ -4,25 +4,36 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -30,14 +41,23 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -47,21 +67,33 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.local.AppDatabase
+import com.example.data.local.AppPreferences
 import com.example.data.repository.BrainRepository
+import com.example.data.update.GitHubUpdateChecker
 import com.example.domain.model.GameType
+import com.example.ui.ApkDownloadState
 import com.example.ui.MainViewModel
 import com.example.ui.components.AutoResizeText
+import com.example.ui.components.CompactButtonPadding
+import com.example.ui.components.GameTutorialGateScreen
 import com.example.ui.games.AgilityCatchGameScreen
 import com.example.ui.games.AntixGameScreen
+import com.example.ui.games.ArrowsGameScreen
+import com.example.ui.games.BlockEscapeGameScreen
+import com.example.ui.games.BlockFitGameScreen
 import com.example.ui.games.BouncingBallsGameScreen
 import com.example.ui.games.CircuitLinkGameScreen
+import com.example.ui.games.ConnectDotsGameScreen
 import com.example.ui.games.CountTargetsGameScreen
 import com.example.ui.games.FastSortGameScreen
 import com.example.ui.games.GridMemoryGameScreen
 import com.example.ui.games.LogicScalesGameScreen
 import com.example.ui.games.MahjongGameScreen
+import com.example.ui.games.MatchThreeGameScreen
 import com.example.ui.games.MazeRunnerGameScreen
+import com.example.ui.games.MemoryTrailGameScreen
 import com.example.ui.games.MissingItemGameScreen
+import com.example.ui.games.MoleculesGameScreen
 import com.example.ui.games.NumberFlashGameScreen
 import com.example.ui.games.NumberSequenceGameScreen
 import com.example.ui.games.OddOneOutGameScreen
@@ -70,6 +102,7 @@ import com.example.ui.games.PairMatchGameScreen
 import com.example.ui.games.PipesGameScreen
 import com.example.ui.games.QuickCompareGameScreen
 import com.example.ui.games.ReflexSignalGameScreen
+import com.example.ui.games.RopeUntangleGameScreen
 import com.example.ui.games.SequenceMemoryGameScreen
 import com.example.ui.games.ShadowMatchGameScreen
 import com.example.ui.games.ShikakuGameScreen
@@ -77,6 +110,7 @@ import com.example.ui.games.SpeedMathGameScreen
 import com.example.ui.games.StroopSprintGameScreen
 import com.example.ui.games.SudokuGameScreen
 import com.example.ui.games.SymbolHunterGameScreen
+import com.example.ui.games.TangramGameScreen
 import com.example.ui.games.WordConnectGameScreen
 import com.example.ui.screens.DomainsScreen
 import com.example.ui.screens.HubScreen
@@ -146,11 +180,24 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun NeuroChallengeApp() {
     val context = LocalContext.current
+    val appPrefs = remember(context) { AppPreferences(context) }
     val repository = remember(context) {
         BrainRepository(AppDatabase.getInstance(context).progressDao())
     }
     val mainViewModel: MainViewModel = viewModel(factory = MainViewModel.Factory(repository))
     val hubState by mainViewModel.hubState.collectAsStateWithLifecycle()
+    val updateState by mainViewModel.updateState.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                mainViewModel.onAppResumed(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -262,9 +309,19 @@ fun NeuroChallengeApp() {
                         composable(Routes.SETTINGS) {
                             SettingsScreen(
                                 hubState = hubState,
+                                updateState = updateState,
+                                onCheckUpdates = { mainViewModel.checkForUpdatesManually() },
+                                onDownloadAndInstall = { release ->
+                                    mainViewModel.downloadAndInstallUpdate(context, release)
+                                },
+                                onCancelDownload = { mainViewModel.cancelUpdateDownload() },
+                                onInstallReadyApk = { mainViewModel.installReadyApk(context) },
                                 onExportJson = { cb -> mainViewModel.exportProgressJson(cb) },
                                 onImportJson = { json, cb -> mainViewModel.importProgressJson(json, cb) },
-                                onResetProgress = { mainViewModel.resetAllProgress() }
+                                onResetProgress = {
+                                    appPrefs.clearTutorials()
+                                    mainViewModel.resetAllProgress()
+                                }
                             )
                         }
 
@@ -298,6 +355,10 @@ fun NeuroChallengeApp() {
                             val game = GameType.fromId(gameId)
                             val level = (entry.arguments?.getInt("level") ?: 1).coerceIn(1, game.maxLevels)
 
+                            var tutorialAccepted by remember(gameId) {
+                                mutableStateOf(appPrefs.hasSeenTutorial(game.id))
+                            }
+
                             val onNextLevel: (Int) -> Unit = { nextLvl ->
                                 navController.navigate(Routes.play(game, nextLvl.coerceIn(1, game.maxLevels))) {
                                     popUpTo(Routes.PLAY) { inclusive = true }
@@ -308,39 +369,207 @@ fun NeuroChallengeApp() {
                             }
                             val onBack: () -> Unit = { navController.popBackStack() }
 
-                            when (game) {
-                                GameType.SUDOKU -> SudokuGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.WORD_CONNECT -> WordConnectGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.LOGIC_SCALES -> LogicScalesGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.SHIKAKU -> ShikakuGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.NUMBER_SEQUENCE -> NumberSequenceGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.CIRCUIT_LINK -> CircuitLinkGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.PIPES -> PipesGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.MAHJONG -> MahjongGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.ODD_ONE_OUT -> OddOneOutGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.COUNT_TARGETS -> CountTargetsGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.SYMBOL_HUNTER -> SymbolHunterGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.SHADOW_MATCH -> ShadowMatchGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.PAIR_MATCH -> PairMatchGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.SEQUENCE_MEMORY -> SequenceMemoryGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.NUMBER_FLASH -> NumberFlashGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.GRID_MEMORY -> GridMemoryGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.MISSING_ITEM -> MissingItemGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.SPEED_MATH -> SpeedMathGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.STROOP_SPRINT -> StroopSprintGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.BOUNCING_BALLS -> BouncingBallsGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.QUICK_COMPARE -> QuickCompareGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.FAST_SORT -> FastSortGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.ANTIX -> AntixGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.AGILITY_CATCH -> AgilityCatchGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.MAZE_RUNNER -> MazeRunnerGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.REFLEX_SIGNAL -> ReflexSignalGameScreen(level, onBack, onNextLevel, onResult)
-                                GameType.ORBIT_TAP -> OrbitTapGameScreen(level, onBack, onNextLevel, onResult)
+                            if (!tutorialAccepted) {
+                                GameTutorialGateScreen(
+                                    game = game,
+                                    level = level,
+                                    onStartGame = {
+                                        appPrefs.markTutorialSeen(game.id)
+                                        tutorialAccepted = true
+                                    },
+                                    onBack = onBack
+                                )
+                            } else {
+                                when (game) {
+                                    GameType.SUDOKU -> SudokuGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.WORD_CONNECT -> WordConnectGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.LOGIC_SCALES -> LogicScalesGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.SHIKAKU -> ShikakuGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.NUMBER_SEQUENCE -> NumberSequenceGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.CIRCUIT_LINK -> CircuitLinkGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.CONNECT_DOTS -> ConnectDotsGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.BLOCK_ESCAPE -> BlockEscapeGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.MOLECULES -> MoleculesGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.PIPES -> PipesGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.ARROWS -> ArrowsGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.TANGRAM -> TangramGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.MATCH_THREE -> MatchThreeGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.MAHJONG -> MahjongGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.ODD_ONE_OUT -> OddOneOutGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.COUNT_TARGETS -> CountTargetsGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.SYMBOL_HUNTER -> SymbolHunterGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.SHADOW_MATCH -> ShadowMatchGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.PAIR_MATCH -> PairMatchGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.MEMORY_TRAIL -> MemoryTrailGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.SEQUENCE_MEMORY -> SequenceMemoryGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.NUMBER_FLASH -> NumberFlashGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.GRID_MEMORY -> GridMemoryGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.MISSING_ITEM -> MissingItemGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.SPEED_MATH -> SpeedMathGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.BLOCK_FIT -> BlockFitGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.STROOP_SPRINT -> StroopSprintGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.BOUNCING_BALLS -> BouncingBallsGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.QUICK_COMPARE -> QuickCompareGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.FAST_SORT -> FastSortGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.ANTIX -> AntixGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.ROPE_UNTANGLE -> RopeUntangleGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.AGILITY_CATCH -> AgilityCatchGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.MAZE_RUNNER -> MazeRunnerGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.REFLEX_SIGNAL -> ReflexSignalGameScreen(level, onBack, onNextLevel, onResult)
+                                    GameType.ORBIT_TAP -> OrbitTapGameScreen(level, onBack, onNextLevel, onResult)
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+
+        // Startup GitHub Update Popup with direct in-app download & installation
+        val startupRelease = updateState.startupDialogRelease
+        if (startupRelease != null) {
+            val dlState = updateState.downloadState
+            AlertDialog(
+                onDismissRequest = { mainViewModel.dismissStartupUpdateDialog() },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                title = {
+                    AutoResizeText("Доступно обновление ${startupRelease.tagName}")
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "В репозитории ${GitHubUpdateChecker.REPO_OWNER}/${GitHubUpdateChecker.REPO_NAME} вышла новая версия (текущая: v${BuildConfig.VERSION_NAME}).",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (startupRelease.notes.isNotBlank()) {
+                            Text(
+                                text = startupRelease.notes.take(260),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        when (dlState) {
+                            is ApkDownloadState.Downloading -> {
+                                val pct = dlState.progress?.let { " (${(it * 100).toInt()}%)" }.orEmpty()
+                                val totalPart = if (dlState.totalBytes > 0L) {
+                                    " / ${GitHubUpdateChecker.formatBytesMb(dlState.totalBytes)}"
+                                } else ""
+                                AutoResizeText(
+                                    text = "Загрузка APK: ${GitHubUpdateChecker.formatBytesMb(dlState.downloadedBytes)}$totalPart$pct",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                if (dlState.progress != null) {
+                                    LinearProgressIndicator(
+                                        progress = { dlState.progress!! },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                    )
+                                } else {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                    )
+                                }
+                            }
+
+                            is ApkDownloadState.ReadyToInstall -> {
+                                Text(
+                                    text = if (dlState.needsUnknownSourcesPermission) {
+                                        "APK загружен. Разрешите установку приложений из этого источника в настройках Android — установка продолжится автоматически."
+                                    } else {
+                                        "APK загружен и готов к установке."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+
+                            is ApkDownloadState.Error -> {
+                                Text(
+                                    text = "Ошибка загрузки: ${dlState.message}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+
+                            ApkDownloadState.Idle -> Unit
+                        }
+                    }
+                },
+                confirmButton = {
+                    when (dlState) {
+                        is ApkDownloadState.Downloading -> {
+                            TextButton(
+                                onClick = { mainViewModel.cancelUpdateDownload() },
+                                modifier = Modifier.testTag("startup_update_cancel")
+                            ) {
+                                Text("Отменить", maxLines = 1, softWrap = false)
+                            }
+                        }
+
+                        is ApkDownloadState.ReadyToInstall -> {
+                            Button(
+                                onClick = { mainViewModel.installReadyApk(context) },
+                                contentPadding = CompactButtonPadding,
+                                modifier = Modifier.testTag("startup_update_install")
+                            ) {
+                                AutoResizeText(
+                                    if (dlState.needsUnknownSourcesPermission) {
+                                        "Разрешить установку"
+                                    } else {
+                                        "Установить"
+                                    }
+                                )
+                            }
+                        }
+
+                        else -> {
+                            Button(
+                                onClick = {
+                                    if (startupRelease.apkDownloadUrl != null) {
+                                        mainViewModel.downloadAndInstallUpdate(context, startupRelease)
+                                    } else {
+                                        GitHubUpdateChecker.openReleaseInBrowser(context, startupRelease)
+                                        mainViewModel.dismissStartupUpdateDialog()
+                                    }
+                                },
+                                contentPadding = CompactButtonPadding,
+                                modifier = Modifier.testTag("startup_update_now")
+                            ) {
+                                AutoResizeText(
+                                    if (startupRelease.apkDownloadUrl != null) {
+                                        "Скачать и установить"
+                                    } else {
+                                        "Открыть GitHub"
+                                    }
+                                )
+                            }
+                        }
+                    }
+                },
+                dismissButton = {
+                    if (dlState !is ApkDownloadState.Downloading) {
+                        TextButton(
+                            onClick = { mainViewModel.dismissStartupUpdateDialog() },
+                            modifier = Modifier.testTag("startup_update_later")
+                        ) {
+                            Text("Отложить", maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            )
         }
     }
 }

@@ -1,22 +1,31 @@
 package com.example.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.BrainSessionEntity
 import com.example.data.repository.BrainRepository
+import com.example.data.update.GitHubReleaseInfo
+import com.example.data.update.GitHubUpdateChecker
+import com.example.data.update.UpdateCheckResult
 import com.example.domain.model.CognitiveDomain
 import com.example.domain.model.DomainStats
 import com.example.domain.model.GameLevelStats
 import com.example.domain.model.GameSummary
 import com.example.domain.model.GameType
 import com.example.domain.model.ProfileProgress
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class HubUiState(
     val domainStats: List<DomainStats> = emptyList(),
@@ -25,10 +34,10 @@ data class HubUiState(
     val profileProgress: ProfileProgress = ProfileProgress(
         profileLevel = 1,
         totalStars = 0,
-        unlockedGamesCount = 2,
+        unlockedGamesCount = 4,
         totalGamesCount = GameType.entries.size,
-        nextGameToUnlock = GameType.PAIR_MATCH,
-        starsForNextUnlock = 3,
+        nextGameToUnlock = GameType.PIPES,
+        starsForNextUnlock = 30,
         levelProgressFraction = 0f
     ),
     val totalStars: Int = 0,
@@ -36,7 +45,45 @@ data class HubUiState(
     val overallBrainIndex: Int = 0
 )
 
+sealed interface ApkDownloadState {
+    data object Idle : ApkDownloadState
+    data class Downloading(
+        val release: GitHubReleaseInfo,
+        val downloadedBytes: Long,
+        val totalBytes: Long
+    ) : ApkDownloadState {
+        val progress: Float?
+            get() = if (totalBytes > 0L) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else null
+    }
+
+    data class ReadyToInstall(
+        val release: GitHubReleaseInfo,
+        val apkPath: String,
+        val needsUnknownSourcesPermission: Boolean
+    ) : ApkDownloadState
+
+    data class Error(
+        val release: GitHubReleaseInfo,
+        val message: String
+    ) : ApkDownloadState
+}
+
+data class AppUpdateUiState(
+    val isChecking: Boolean = false,
+    val startupDialogRelease: GitHubReleaseInfo? = null,
+    val lastCheckResult: UpdateCheckResult? = null,
+    val downloadState: ApkDownloadState = ApkDownloadState.Idle
+)
+
 class MainViewModel(private val repository: BrainRepository) : ViewModel() {
+
+    private val _updateState = MutableStateFlow(AppUpdateUiState())
+    val updateState: StateFlow<AppUpdateUiState> = _updateState.asStateFlow()
+    private var downloadJob: Job? = null
+
+    init {
+        checkForUpdatesSilentlyOnLaunch()
+    }
 
     val hubState: StateFlow<HubUiState> = combine(
         repository.observeDomainStats(),
@@ -78,6 +125,172 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
             }
         )
     )
+
+    private fun checkForUpdatesSilentlyOnLaunch() {
+        viewModelScope.launch {
+            val result = GitHubUpdateChecker.checkForUpdate()
+            if (result is UpdateCheckResult.UpdateAvailable) {
+                _updateState.update {
+                    it.copy(
+                        startupDialogRelease = result.release,
+                        lastCheckResult = result
+                    )
+                }
+            }
+        }
+    }
+
+    fun checkForUpdatesManually() {
+        if (_updateState.value.isChecking) return
+        viewModelScope.launch {
+            _updateState.update { it.copy(isChecking = true) }
+            val result = GitHubUpdateChecker.checkForUpdate()
+            _updateState.update {
+                it.copy(
+                    isChecking = false,
+                    lastCheckResult = result
+                )
+            }
+        }
+    }
+
+    fun downloadAndInstallUpdate(context: Context, release: GitHubReleaseInfo) {
+        val appContext = context.applicationContext
+        downloadJob?.cancel()
+        downloadJob = viewModelScope.launch {
+            _updateState.update {
+                it.copy(
+                    downloadState = ApkDownloadState.Downloading(
+                        release = release,
+                        downloadedBytes = 0L,
+                        totalBytes = release.apkSizeBytes ?: -1L
+                    )
+                )
+            }
+
+            val result = GitHubUpdateChecker.downloadApk(
+                context = appContext,
+                release = release
+            ) { downloaded, total ->
+                _updateState.update { state ->
+                    if (state.downloadState is ApkDownloadState.Downloading) {
+                        state.copy(
+                            downloadState = ApkDownloadState.Downloading(
+                                release = release,
+                                downloadedBytes = downloaded,
+                                totalBytes = total
+                            )
+                        )
+                    } else {
+                        state
+                    }
+                }
+            }
+
+            result.onSuccess { apkFile ->
+                val canInstall = GitHubUpdateChecker.canInstallPackages(appContext)
+                if (canInstall) {
+                    val installRes = GitHubUpdateChecker.installDownloadedApk(appContext, apkFile)
+                    installRes.onSuccess {
+                        _updateState.update {
+                            it.copy(
+                                startupDialogRelease = null,
+                                downloadState = ApkDownloadState.ReadyToInstall(
+                                    release = release,
+                                    apkPath = apkFile.absolutePath,
+                                    needsUnknownSourcesPermission = false
+                                )
+                            )
+                        }
+                    }.onFailure { err ->
+                        _updateState.update {
+                            it.copy(
+                                downloadState = ApkDownloadState.Error(
+                                    release = release,
+                                    message = err.localizedMessage ?: "Не удалось открыть установщик APK"
+                                )
+                            )
+                        }
+                    }
+                } else {
+                    _updateState.update {
+                        it.copy(
+                            downloadState = ApkDownloadState.ReadyToInstall(
+                                release = release,
+                                apkPath = apkFile.absolutePath,
+                                needsUnknownSourcesPermission = true
+                            )
+                        )
+                    }
+                }
+            }.onFailure { err ->
+                _updateState.update {
+                    it.copy(
+                        downloadState = ApkDownloadState.Error(
+                            release = release,
+                            message = err.localizedMessage ?: "Ошибка загрузки APK"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _updateState.update { it.copy(downloadState = ApkDownloadState.Idle) }
+    }
+
+    fun installReadyApk(context: Context) {
+        val appContext = context.applicationContext
+        val ready = _updateState.value.downloadState as? ApkDownloadState.ReadyToInstall ?: return
+        val apkFile = File(ready.apkPath)
+        if (!apkFile.exists()) {
+            downloadAndInstallUpdate(appContext, ready.release)
+            return
+        }
+        if (!GitHubUpdateChecker.canInstallPackages(appContext)) {
+            _updateState.update {
+                it.copy(downloadState = ready.copy(needsUnknownSourcesPermission = true))
+            }
+            GitHubUpdateChecker.openUnknownSourcesSettings(appContext)
+            return
+        }
+        val installRes = GitHubUpdateChecker.installDownloadedApk(appContext, apkFile)
+        installRes.onSuccess {
+            _updateState.update {
+                it.copy(
+                    startupDialogRelease = null,
+                    downloadState = ready.copy(needsUnknownSourcesPermission = false)
+                )
+            }
+        }.onFailure { err ->
+            _updateState.update {
+                it.copy(
+                    downloadState = ApkDownloadState.Error(
+                        release = ready.release,
+                        message = err.localizedMessage ?: "Не удалось запустить установку"
+                    )
+                )
+            }
+        }
+    }
+
+    fun onAppResumed(context: Context) {
+        val appContext = context.applicationContext
+        val ready = _updateState.value.downloadState as? ApkDownloadState.ReadyToInstall ?: return
+        if (ready.needsUnknownSourcesPermission && GitHubUpdateChecker.canInstallPackages(appContext)) {
+            installReadyApk(appContext)
+        }
+    }
+
+    fun dismissStartupUpdateDialog() {
+        if (_updateState.value.downloadState is ApkDownloadState.Downloading) {
+            cancelUpdateDownload()
+        }
+        _updateState.update { it.copy(startupDialogRelease = null) }
+    }
 
     fun observeLevelsForGame(game: GameType): Flow<List<GameLevelStats>> =
         repository.observeGameLevels(game)
