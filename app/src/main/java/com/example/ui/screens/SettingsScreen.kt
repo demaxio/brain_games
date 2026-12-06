@@ -270,7 +270,7 @@ fun SettingsScreen(
                     }
 
                     Text(
-                        text = "Проверка новых версий в публичном репозитории GitHub: ${GitHubUpdateChecker.REPO_OWNER}/${GitHubUpdateChecker.REPO_NAME}.",
+                        text = "Проверить наличие обновлений в игре по нажатию на кнопку ниже.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -420,7 +420,7 @@ fun SettingsScreen(
                                                 ) {
                                                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                                                     Spacer(Modifier.width(4.dp))
-                                                    AutoResizeText("GitHub")
+                                                    AutoResizeText("В браузер")
                                                 }
                                             }
                                         }
@@ -455,7 +455,7 @@ fun SettingsScreen(
                                                 ) {
                                                     Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                                                     Spacer(Modifier.width(6.dp))
-                                                    AutoResizeText("Открыть релиз на GitHub")
+                                                    AutoResizeText("Открыть страницу обновления")
                                                 }
                                             }
                                         }

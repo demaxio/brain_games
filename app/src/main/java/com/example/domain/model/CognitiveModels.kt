@@ -543,3 +543,12 @@ data class ProfileProgress(
     val starsForNextUnlock: Int,
     val levelProgressFraction: Float
 )
+
+data class WeeklyDomainChartData(
+    val domain: CognitiveDomain,
+    val dailyCumulativeProgress: List<Int>,
+    val dailyGains: List<Int>,
+    val totalWeeklyGain: Int,
+    val weeklySessionsCount: Int,
+    val currentDayIndex: Int
+)

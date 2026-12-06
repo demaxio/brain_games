@@ -444,7 +444,7 @@ fun NeuroChallengeApp() {
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "В репозитории ${GitHubUpdateChecker.REPO_OWNER}/${GitHubUpdateChecker.REPO_NAME} вышла новая версия (текущая: v${BuildConfig.VERSION_NAME}).",
+                            text = "Вышла новая версия игры (текущая: v${BuildConfig.VERSION_NAME}).",
                             style = MaterialTheme.typography.bodyMedium
                         )
                         if (startupRelease.notes.isNotBlank()) {
@@ -552,7 +552,7 @@ fun NeuroChallengeApp() {
                                     if (startupRelease.apkDownloadUrl != null) {
                                         "Скачать и установить"
                                     } else {
-                                        "Открыть GitHub"
+                                        "Открыть страницу"
                                     }
                                 )
                             }

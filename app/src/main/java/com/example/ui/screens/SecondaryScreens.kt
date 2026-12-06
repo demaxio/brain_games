@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,19 +51,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.GameLevelStats
 import com.example.domain.model.GameType
+import com.example.domain.model.WeeklyDomainChartData
 import com.example.ui.HubUiState
 import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CognitiveRadarChart
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.StarsRow
-import com.example.ui.components.formatDuration
 import com.example.ui.components.icon
 import com.example.ui.components.levelTierLabel
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -87,7 +95,7 @@ fun DomainsScreen(
                     style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
-                    text = "${GameType.entries.size} игр в 5 когнитивных разделах • по 50 уровней в каждой.",
+                    text = "5 когнитивных разделов • по 50 уровней в каждой игре",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -98,7 +106,7 @@ fun DomainsScreen(
             val domain = stats.domain
             val accent = domain.accentColor
             val unlockedGames = hubState.gameSummaries.filter { it.game.domain == domain && it.isGameUnlocked }
-            val hiddenCount = (stats.totalGamesCount - unlockedGames.size).coerceAtLeast(0)
+            val unlockedLevelsTotal = unlockedGames.size * 50
 
             Card(
                 modifier = Modifier
@@ -156,7 +164,13 @@ fun DomainsScreen(
                     }
 
                     LinearProgressIndicator(
-                        progress = { stats.completedLevels / stats.totalLevels.toFloat() },
+                        progress = {
+                            if (unlockedLevelsTotal > 0) {
+                                (stats.completedLevels / unlockedLevelsTotal.toFloat()).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp)
@@ -169,17 +183,15 @@ fun DomainsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = "Открыто: ${stats.unlockedGamesCount}/${stats.totalGamesCount}",
+                        AutoResizeText(
+                            text = "Доступно игр: ${stats.unlockedGamesCount}",
                             style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false
+                            modifier = Modifier.weight(1f, fill = false)
                         )
-                        Text(
-                            text = "Уровни: ${stats.completedLevels}/${stats.totalLevels}",
+                        AutoResizeText(
+                            text = "Пройдено ур.: ${stats.completedLevels}",
                             style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            softWrap = false
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Text(
                             text = "★ ${stats.earnedStars}",
@@ -190,60 +202,41 @@ fun DomainsScreen(
                         )
                     }
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        unlockedGames.forEach { summary ->
-                            Surface(
-                                onClick = { onOpenGameLevels(summary.game) },
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.testTag("domain_game_${summary.game.id}")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    if (unlockedGames.isEmpty()) {
+                        Text(
+                            text = "Игры этого раздела откроются по мере набора звёзд.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            unlockedGames.forEach { summary ->
+                                Surface(
+                                    onClick = { onOpenGameLevels(summary.game) },
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.testTag("domain_game_${summary.game.id}")
                                 ) {
-                                    Icon(
-                                        imageVector = summary.game.icon(),
-                                        contentDescription = null,
-                                        tint = accent,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    AutoResizeText(
-                                        text = "${summary.game.titleRu} (${summary.highestUnlockedLevel}/50)",
-                                        style = MaterialTheme.typography.labelLarge
-                                    )
-                                }
-                            }
-                        }
-
-                        if (hiddenCount > 0) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Lock,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Text(
-                                        text = "Скрыто: $hiddenCount",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = summary.game.icon(),
+                                            contentDescription = null,
+                                            tint = accent,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        AutoResizeText(
+                                            text = "${summary.game.titleRu} (${summary.highestUnlockedLevel}/50)",
+                                            style = MaterialTheme.typography.labelLarge
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -323,84 +316,238 @@ fun StatsScreen(
         }
 
         item {
-            Text(
-                text = "Последние тренировки",
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                softWrap = false
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AutoResizeText(
+                    text = "Динамика улучшений по дням",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                AutoResizeText(
+                    text = "Неделя Пн–Вс • обнуление каждый понедельник в 00:00 МСК",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
-        if (hubState.recentSessions.isEmpty()) {
-            item {
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        items(hubState.weeklyDomainCharts, key = { it.domain.id }) { chart ->
+            DomainWeeklyImprovementCard(chart = chart)
+        }
+    }
+}
+
+private val WEEKDAY_SHORT_RU = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+
+@Composable
+private fun DomainWeeklyImprovementCard(chart: WeeklyDomainChartData) {
+    val domain = chart.domain
+    val accent = domain.accentColor
+    val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+    val futureDotColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
+    val surfaceColor = MaterialTheme.colorScheme.surface
+
+    val visibleValues = chart.dailyCumulativeProgress.take(chart.currentDayIndex + 1)
+    val maxY = (visibleValues.maxOrNull() ?: 0).coerceAtLeast(10)
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(20.dp))
+            .testTag("weekly_chart_${domain.id}")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(accent.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = "История тренировок пока пуста",
+                        Icon(
+                            imageVector = domain.icon(),
+                            contentDescription = domain.titleRu,
+                            tint = accent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        AutoResizeText(
+                            text = domain.titleRu,
                             style = MaterialTheme.typography.titleMedium
                         )
-                        Text(
-                            text = "Пройдите любой уровень из открытых игр, чтобы построить график интеллекта.",
-                            style = MaterialTheme.typography.bodyMedium,
+                        AutoResizeText(
+                            text = if (chart.weeklySessionsCount > 0) {
+                                "Тренировок за неделю: ${chart.weeklySessionsCount}"
+                            } else {
+                                "Пока нет тренировок на этой неделе"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-            }
-        } else {
-            items(hubState.recentSessions.take(20), key = { it.id }) { session ->
-                val game = GameType.fromId(session.gameId)
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+
+                Surface(
+                    color = accent.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Text(
+                        text = if (chart.totalWeeklyGain > 0) "+${chart.totalWeeklyGain}" else "0",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = accent,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(108.dp)
+            ) {
+                val padH = 14.dp.toPx()
+                val padTop = 10.dp.toPx()
+                val padBottom = 10.dp.toPx()
+                val plotW = (size.width - padH * 2f).coerceAtLeast(1f)
+                val plotH = (size.height - padTop - padBottom).coerceAtLeast(1f)
+
+                // Horizontal dashed guide lines (0%, 50%, 100%)
+                val dashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
+                for (step in 0..2) {
+                    val y = padTop + plotH * (step / 2f)
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(padH, y),
+                        end = Offset(size.width - padH, y),
+                        strokeWidth = 1.5f,
+                        pathEffect = if (step < 2) dashEffect else null
+                    )
+                }
+
+                val stepX = plotW / 6f
+                val activePoints = mutableListOf<Offset>()
+                for (d in 0 until 7) {
+                    val x = padH + d * stepX
+                    if (d <= chart.currentDayIndex) {
+                        val value = chart.dailyCumulativeProgress[d]
+                        val ratio = (value.toFloat() / maxY.toFloat()).coerceIn(0f, 1f)
+                        val y = padTop + plotH * (1f - ratio)
+                        activePoints.add(Offset(x, y))
+                    } else {
+                        drawCircle(
+                            color = futureDotColor,
+                            radius = 3.5.dp.toPx(),
+                            center = Offset(x, padTop + plotH)
+                        )
+                    }
+                }
+
+                if (activePoints.isNotEmpty()) {
+                    // Area gradient under curve
+                    val areaPath = Path().apply {
+                        moveTo(activePoints.first().x, padTop + plotH)
+                        activePoints.forEach { pt -> lineTo(pt.x, pt.y) }
+                        lineTo(activePoints.last().x, padTop + plotH)
+                        close()
+                    }
+                    drawPath(
+                        path = areaPath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0.02f)),
+                            startY = padTop,
+                            endY = padTop + plotH
+                        )
+                    )
+
+                    // Trend line
+                    if (activePoints.size >= 2) {
+                        val linePath = Path().apply {
+                            moveTo(activePoints.first().x, activePoints.first().y)
+                            for (i in 1 until activePoints.size) {
+                                lineTo(activePoints[i].x, activePoints[i].y)
+                            }
+                        }
+                        drawPath(
+                            path = linePath,
+                            color = accent,
+                            style = Stroke(
+                                width = 3.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round
+                            )
+                        )
+                    }
+
+                    // Day point markers
+                    activePoints.forEachIndexed { idx, pt ->
+                        val isToday = idx == chart.currentDayIndex
+                        val hadGain = chart.dailyGains[idx] > 0
+                        if (isToday) {
+                            drawCircle(color = accent.copy(alpha = 0.22f), radius = 8.dp.toPx(), center = pt)
+                        }
+                        drawCircle(
+                            color = if (hadGain || isToday) accent else surfaceColor,
+                            radius = if (isToday) 4.5.dp.toPx() else 3.5.dp.toPx(),
+                            center = pt
+                        )
+                        drawCircle(
+                            color = accent,
+                            radius = if (isToday) 4.5.dp.toPx() else 3.5.dp.toPx(),
+                            center = pt,
+                            style = Stroke(width = 1.8.dp.toPx())
+                        )
+                    }
+                }
+            }
+
+            // Weekday labels + daily gains row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                for (d in 0 until 7) {
+                    val isToday = d == chart.currentDayIndex
+                    val gain = chart.dailyGains[d]
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(game.domain.accentColor.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = game.icon(),
-                                contentDescription = null,
-                                tint = game.domain.accentColor,
-                                modifier = Modifier.size(22.dp)
+                        AutoResizeText(
+                            text = WEEKDAY_SHORT_RU[d],
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isToday) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        if (d <= chart.currentDayIndex && gain > 0) {
+                            AutoResizeText(
+                                text = "+$gain",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                color = accent,
+                                textAlign = TextAlign.Center
                             )
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${game.titleRu} • Ур. ${session.level}",
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "Счёт ${session.score} • ${formatDuration(session.durationMs)}",
-                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                        StarsRow(stars = session.stars, starSize = 16.dp)
                     }
                 }
             }

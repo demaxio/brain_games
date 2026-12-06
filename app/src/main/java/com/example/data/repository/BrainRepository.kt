@@ -9,14 +9,25 @@ import com.example.domain.model.GameLevelStats
 import com.example.domain.model.GameSummary
 import com.example.domain.model.GameType
 import com.example.domain.model.ProfileProgress
+import com.example.domain.model.WeeklyDomainChartData
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.util.Calendar
+import java.util.TimeZone
 import kotlin.math.min
+
+data class MoscowWeekWindow(
+    val weekStartMillis: Long,
+    val nextMondayStartMillis: Long,
+    val currentDayIndex: Int
+)
 
 class BrainRepository(private val dao: ProgressDao) {
 
     val allProgress: Flow<List<LevelProgressEntity>> = dao.observeAllLevelProgress()
     val recentSessions: Flow<List<BrainSessionEntity>> = dao.observeRecentSessions()
+    val allSessions: Flow<List<BrainSessionEntity>> = dao.observeAllSessions()
 
     fun computeProfileProgress(totalStars: Int): ProfileProgress {
         val sortedByReq = GameType.entries.sortedBy { it.unlockOrder }
@@ -116,6 +127,81 @@ class BrainRepository(private val dao: ProgressDao) {
                     totalGamesCount = games.size
                 )
             }
+        }
+    }
+
+    fun moscowWeekWindow(nowMillis: Long = System.currentTimeMillis()): MoscowWeekWindow {
+        val mskTz = TimeZone.getTimeZone("Europe/Moscow")
+        val cal = Calendar.getInstance(mskTz).apply {
+            timeInMillis = nowMillis
+            firstDayOfWeek = Calendar.MONDAY
+        }
+        val dow = cal.get(Calendar.DAY_OF_WEEK)
+        val dayIndex = if (dow == Calendar.SUNDAY) 6 else (dow - Calendar.MONDAY).coerceIn(0, 6)
+        cal.add(Calendar.DAY_OF_MONTH, -dayIndex)
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        val weekStart = cal.timeInMillis
+        cal.add(Calendar.DAY_OF_MONTH, 7)
+        val nextMonday = cal.timeInMillis
+        return MoscowWeekWindow(
+            weekStartMillis = weekStart,
+            nextMondayStartMillis = nextMonday,
+            currentDayIndex = dayIndex
+        )
+    }
+
+    fun computeWeeklyDomainCharts(
+        sessions: List<BrainSessionEntity>,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<WeeklyDomainChartData> {
+        val window = moscowWeekWindow(nowMillis)
+        val mskTz = TimeZone.getTimeZone("Europe/Moscow")
+        val dayCal = Calendar.getInstance(mskTz).apply { firstDayOfWeek = Calendar.MONDAY }
+
+        val weekSessions = sessions.filter {
+            it.playedAt in window.weekStartMillis until window.nextMondayStartMillis
+        }
+
+        return CognitiveDomain.entries.map { domain ->
+            val dailyGains = IntArray(7)
+            var count = 0
+            weekSessions.forEach { s ->
+                if (s.domainId == domain.id) {
+                    dayCal.timeInMillis = s.playedAt
+                    val dow = dayCal.get(Calendar.DAY_OF_WEEK)
+                    val idx = if (dow == Calendar.SUNDAY) 6 else (dow - Calendar.MONDAY).coerceIn(0, 6)
+                    val gain = if (s.stars > 0) {
+                        (s.score / 25).coerceAtLeast(10) + s.stars * 12
+                    } else {
+                        (s.score / 60).coerceAtLeast(2)
+                    }
+                    dailyGains[idx] += gain
+                    count++
+                }
+            }
+            val cumulative = IntArray(7)
+            var running = 0
+            for (d in 0..6) {
+                running += dailyGains[d]
+                cumulative[d] = running
+            }
+            WeeklyDomainChartData(
+                domain = domain,
+                dailyCumulativeProgress = cumulative.toList(),
+                dailyGains = dailyGains.toList(),
+                totalWeeklyGain = running,
+                weeklySessionsCount = count,
+                currentDayIndex = window.currentDayIndex
+            )
+        }
+    }
+
+    fun observeWeeklyDomainCharts(clockMillisFlow: Flow<Long>): Flow<List<WeeklyDomainChartData>> {
+        return combine(allSessions, clockMillisFlow) { sessions, nowMillis ->
+            computeWeeklyDomainCharts(sessions, nowMillis)
         }
     }
 

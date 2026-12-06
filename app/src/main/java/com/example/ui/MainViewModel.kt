@@ -15,7 +15,9 @@ import com.example.domain.model.GameLevelStats
 import com.example.domain.model.GameSummary
 import com.example.domain.model.GameType
 import com.example.domain.model.ProfileProgress
+import com.example.domain.model.WeeklyDomainChartData
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -31,6 +34,7 @@ data class HubUiState(
     val domainStats: List<DomainStats> = emptyList(),
     val gameSummaries: List<GameSummary> = emptyList(),
     val recentSessions: List<BrainSessionEntity> = emptyList(),
+    val weeklyDomainCharts: List<WeeklyDomainChartData> = emptyList(),
     val profileProgress: ProfileProgress = ProfileProgress(
         profileLevel = 1,
         totalStars = 0,
@@ -79,18 +83,34 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
 
     private val _updateState = MutableStateFlow(AppUpdateUiState())
     val updateState: StateFlow<AppUpdateUiState> = _updateState.asStateFlow()
+    private val moscowClockMillis = MutableStateFlow(System.currentTimeMillis())
     private var downloadJob: Job? = null
 
     init {
         checkForUpdatesSilentlyOnLaunch()
+        watchMoscowMondayReset()
+    }
+
+    private fun watchMoscowMondayReset() {
+        viewModelScope.launch {
+            while (isActive) {
+                val now = System.currentTimeMillis()
+                moscowClockMillis.value = now
+                val nextMonday = repository.moscowWeekWindow(now).nextMondayStartMillis
+                // Check at least once a minute or right after Monday 00:00 MSK boundary
+                val waitMs = (nextMonday - now + 150L).coerceIn(1_000L, 60_000L)
+                delay(waitMs)
+            }
+        }
     }
 
     val hubState: StateFlow<HubUiState> = combine(
         repository.observeDomainStats(),
         repository.observeGameSummaries(),
         repository.recentSessions,
+        repository.observeWeeklyDomainCharts(moscowClockMillis),
         repository.observeProfileProgress()
-    ) { domains, games, sessions, profile ->
+    ) { domains, games, sessions, weeklyCharts, profile ->
         val totalStars = profile.totalStars
         val totalCompleted = domains.sumOf { it.completedLevels }
         val avgIndex = if (domains.isNotEmpty()) domains.sumOf { it.indexScore } / domains.size else 0
@@ -98,6 +118,7 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
             domainStats = domains,
             gameSummaries = games,
             recentSessions = sessions,
+            weeklyDomainCharts = weeklyCharts,
             profileProgress = profile,
             totalStars = totalStars,
             totalCompletedLevels = totalCompleted,
@@ -122,7 +143,8 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
             },
             gameSummaries = GameType.entries.sortedBy { it.unlockOrder }.map {
                 GameSummary(it, it.requiredStarsToUnlock == 0, 1, 0, 0, 0)
-            }
+            },
+            weeklyDomainCharts = repository.computeWeeklyDomainCharts(emptyList())
         )
     )
 
@@ -278,6 +300,7 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
     }
 
     fun onAppResumed(context: Context) {
+        moscowClockMillis.value = System.currentTimeMillis()
         val appContext = context.applicationContext
         val ready = _updateState.value.downloadState as? ApkDownloadState.ReadyToInstall ?: return
         if (ready.needsUnknownSourcesPermission && GitHubUpdateChecker.canInstallPackages(appContext)) {

@@ -49,6 +49,8 @@ private class FakeProgressDao : ProgressDao {
 
     override fun observeRecentSessions(): Flow<List<BrainSessionEntity>> = sessionsFlow
 
+    override fun observeAllSessions(): Flow<List<BrainSessionEntity>> = sessionsFlow
+
     override suspend fun getAllSessionsOnce(): List<BrainSessionEntity> = sessionsFlow.value
 
     override suspend fun clearAllLevelProgress() {
@@ -163,5 +165,73 @@ class ExampleUnitTest {
         assertEquals(2, levels[1].stars)
         assertTrue(levels[2].isUnlocked)
         assertFalse(levels[3].isUnlocked)
+    }
+
+    @Test
+    fun weeklyCharts_trackDailyGainsFromMondayAndResetAtMoscowMidnight() {
+        val repo = BrainRepository(FakeProgressDao())
+        val msk = java.util.TimeZone.getTimeZone("Europe/Moscow")
+
+        fun mskMillis(year: Int, month: Int, day: Int, hour: Int, min: Int, sec: Int): Long {
+            return java.util.Calendar.getInstance(msk).apply {
+                set(year, month - 1, day, hour, min, sec)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
+
+        // 2026-12-06 is Sunday; 2026-12-07 is Monday
+        val sundayNight = mskMillis(2026, 12, 6, 23, 55, 0)
+        val mondayMidnight = mskMillis(2026, 12, 7, 0, 0, 0)
+        val mondayMorning = mskMillis(2026, 12, 7, 10, 15, 0)
+        val wednesdayAfternoon = mskMillis(2026, 12, 9, 14, 0, 0)
+
+        val sessions = listOf(
+            BrainSessionEntity(
+                id = 1,
+                gameId = GameType.SUDOKU.id,
+                domainId = CognitiveDomain.LOGIC.id,
+                level = 1,
+                score = 1000,
+                stars = 3,
+                durationMs = 20_000L,
+                playedAt = sundayNight
+            ),
+            BrainSessionEntity(
+                id = 2,
+                gameId = GameType.SUDOKU.id,
+                domainId = CognitiveDomain.LOGIC.id,
+                level = 2,
+                score = 750,
+                stars = 2,
+                durationMs = 25_000L,
+                playedAt = mondayMorning
+            )
+        )
+
+        // While it is Sunday 23:59 MSK, Sunday session is visible in day index 6
+        val sundayCharts = repo.computeWeeklyDomainCharts(sessions, mskMillis(2026, 12, 6, 23, 59, 0))
+        val logicSunday = sundayCharts.first { it.domain == CognitiveDomain.LOGIC }
+        assertEquals(6, logicSunday.currentDayIndex)
+        assertTrue(logicSunday.totalWeeklyGain > 0)
+        assertEquals(1, logicSunday.weeklySessionsCount)
+
+        // At Monday 00:00:00 MSK, previous week's Sunday session disappears (resets to 0!)
+        val resetCharts = repo.computeWeeklyDomainCharts(
+            sessions.filter { it.playedAt <= sundayNight },
+            mondayMidnight
+        )
+        val logicAfterReset = resetCharts.first { it.domain == CognitiveDomain.LOGIC }
+        assertEquals(0, logicAfterReset.currentDayIndex)
+        assertEquals(0, logicAfterReset.totalWeeklyGain)
+        assertEquals(0, logicAfterReset.weeklySessionsCount)
+
+        // On Wednesday afternoon, Monday session is in day 0 and accumulates into Wednesday (day 2)
+        val wedCharts = repo.computeWeeklyDomainCharts(sessions, wednesdayAfternoon)
+        val logicWed = wedCharts.first { it.domain == CognitiveDomain.LOGIC }
+        assertEquals(2, logicWed.currentDayIndex)
+        assertEquals(1, logicWed.weeklySessionsCount)
+        assertTrue(logicWed.dailyGains[0] > 0)
+        assertEquals(0, logicWed.dailyGains[1])
+        assertEquals(logicWed.dailyGains[0], logicWed.dailyCumulativeProgress[2])
     }
 }

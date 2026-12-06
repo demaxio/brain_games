@@ -64,6 +64,9 @@ interface ProgressDao {
     @Query("SELECT * FROM brain_sessions ORDER BY playedAt DESC LIMIT 50")
     fun observeRecentSessions(): Flow<List<BrainSessionEntity>>
 
+    @Query("SELECT * FROM brain_sessions ORDER BY playedAt ASC")
+    fun observeAllSessions(): Flow<List<BrainSessionEntity>>
+
     @Query("SELECT * FROM brain_sessions ORDER BY playedAt DESC")
     suspend fun getAllSessionsOnce(): List<BrainSessionEntity>
 
