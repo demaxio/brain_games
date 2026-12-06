@@ -28,6 +28,12 @@ val JetBrainsMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Bold)
 )
 
+val MontserratAlternatesFontFamily = FontFamily(
+    Font(R.font.montserrat_alternates, FontWeight.Normal),
+    Font(R.font.montserrat_alternates, FontWeight.SemiBold),
+    Font(R.font.montserrat_alternates, FontWeight.Bold)
+)
+
 val AppTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = RubikFontFamily,

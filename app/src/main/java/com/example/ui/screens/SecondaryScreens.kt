@@ -1,5 +1,14 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +57,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -598,10 +613,42 @@ fun LevelMapScreen(
     onBack: () -> Unit,
     onSelectLevel: (Int) -> Unit
 ) {
+    BackHandler(onBack = onBack)
+
     val accent = game.domain.accentColor
-    val completedCount = levels.count { it.stars > 0 }
-    val earnedStars = levels.sumOf { it.stars }
-    val nextLevel = levels.lastOrNull { it.isUnlocked }?.level ?: 1
+    val isLevelsLoaded = levels.isNotEmpty()
+    val completedCount = remember(levels) { levels.count { it.stars > 0 } }
+    val earnedStars = remember(levels) { levels.sumOf { it.stars } }
+    val nextLevel = remember(levels) { levels.lastOrNull { it.isUnlocked }?.level ?: 1 }
+
+    // Lazy progressive reveal of tier sections so navigation transition stays silky smooth
+    var visibleTierCount by remember(game.id) { mutableIntStateOf(0) }
+    var headerStatsReady by remember(game.id) { mutableStateOf(false) }
+
+    LaunchedEffect(game.id, isLevelsLoaded) {
+        if (!isLevelsLoaded) return@LaunchedEffect
+        // Let screen entry transition settle briefly before expanding heavy tier blocks
+        if (!headerStatsReady) {
+            kotlinx.coroutines.delay(140L)
+            headerStatsReady = true
+        }
+        for (tierIdx in 1..5) {
+            if (visibleTierCount < tierIdx) {
+                visibleTierCount = tierIdx
+                kotlinx.coroutines.delay(55L)
+            }
+        }
+    }
+
+    val tiers = remember {
+        listOf(
+            1..10 to "Этап 1 • Новичок (1–10)",
+            11..20 to "Этап 2 • Практик (11–20)",
+            21..30 to "Этап 3 • Эксперт (21–30)",
+            31..40 to "Этап 4 • Мастер (31–40)",
+            41..50 to "Этап 5 • Гроссмейстер (41–50)"
+        )
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -622,7 +669,11 @@ fun LevelMapScreen(
                     Column {
                         Text(game.titleRu, style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false)
                         Text(
-                            text = "${game.domain.shortTitleRu} • $completedCount/50 ур.",
+                            text = if (headerStatsReady) {
+                                "${game.domain.shortTitleRu} • $completedCount/50 ур."
+                            } else {
+                                game.domain.shortTitleRu
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = accent,
                             maxLines = 1,
@@ -638,7 +689,7 @@ fun LevelMapScreen(
                     ) {
                         Icon(Icons.Filled.Star, contentDescription = null, tint = StarGold, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "$earnedStars/150",
+                            text = if (headerStatsReady) "$earnedStars/150" else "•••",
                             style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
                             maxLines = 1,
                             softWrap = false
@@ -673,101 +724,159 @@ fun LevelMapScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = accent
                         )
-                        Button(
-                            onClick = { onSelectLevel(nextLevel) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("continue_level_button"),
-                            colors = ButtonDefaults.buttonColors(containerColor = accent),
-                            shape = RoundedCornerShape(14.dp),
-                            contentPadding = CompactButtonPadding
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            AutoResizeText(
-                                text = "Уровень $nextLevel • ${levelTierLabel(nextLevel)}"
-                            )
+                        AnimatedContent(
+                            targetState = headerStatsReady,
+                            transitionSpec = {
+                                fadeIn(tween(240, easing = FastOutSlowInEasing)) togetherWith
+                                    fadeOut(tween(150))
+                            },
+                            label = "tier_button_lazy_load"
+                        ) { ready ->
+                            if (!ready) {
+                                Surface(
+                                    color = accent.copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(14.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        AutoResizeText(
+                                            text = "Загрузка прогресса уровней...",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = accent
+                                        )
+                                    }
+                                }
+                            } else {
+                                Button(
+                                    onClick = { onSelectLevel(nextLevel) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("continue_level_button"),
+                                    colors = ButtonDefaults.buttonColors(containerColor = accent),
+                                    shape = RoundedCornerShape(14.dp),
+                                    contentPadding = CompactButtonPadding
+                                ) {
+                                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    AutoResizeText(
+                                        text = "Уровень $nextLevel • ${levelTierLabel(nextLevel)}"
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            val tiers = listOf(
-                1..10 to "Этап 1 • Новичок (1–10)",
-                11..20 to "Этап 2 • Практик (11–20)",
-                21..30 to "Этап 3 • Эксперт (21–30)",
-                31..40 to "Этап 4 • Мастер (31–40)",
-                41..50 to "Этап 5 • Гроссмейстер (41–50)"
-            )
-
-            tiers.forEach { (range, label) ->
+            if (visibleTierCount == 0) {
                 item(span = { GridItemSpan(5) }) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = accent,
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
-                    )
-                }
-                val tierItems = levels.filter { it.level in range }
-                items(tierItems, key = { it.level }) { item ->
-                    val bgColor = when {
-                        item.stars > 0 -> accent.copy(alpha = 0.20f)
-                        item.isUnlocked -> MaterialTheme.colorScheme.surface
-                        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                    }
-                    val borderColor = when {
-                        item.level == nextLevel -> accent
-                        item.stars > 0 -> accent.copy(alpha = 0.55f)
-                        item.isUnlocked -> MaterialTheme.colorScheme.outline
-                        else -> Color.Transparent
-                    }
-
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .aspectRatio(0.92f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(bgColor)
-                            .border(if (item.level == nextLevel) 2.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
-                            .clickable(enabled = item.isUnlocked) { onSelectLevel(item.level) }
-                            .testTag("level_tile_${item.level}"),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        if (!item.isUnlocked) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Filled.Lock,
-                                    contentDescription = "Уровень ${item.level} заблокирован",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "${item.level}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                                    maxLines = 1,
-                                    softWrap = false
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.58f)
+                                .height(18.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            repeat(5) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(0.92f)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                                 )
                             }
-                        } else {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "${item.level}",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                                StarsRow(stars = item.stars, starSize = 12.dp)
+                        }
+                    }
+                }
+            } else {
+                tiers.take(visibleTierCount).forEachIndexed { idx, (range, label) ->
+                    item(key = "tier_header_$idx", span = { GridItemSpan(5) }) {
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                                expandVertically(tween(260, easing = FastOutSlowInEasing))
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = accent,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+                            )
+                        }
+                    }
+                    val tierItems = levels.filter { it.level in range }
+                    items(tierItems, key = { it.level }) { item ->
+                        val bgColor = when {
+                            item.stars > 0 -> accent.copy(alpha = 0.20f)
+                            item.isUnlocked -> MaterialTheme.colorScheme.surface
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                        }
+                        val borderColor = when {
+                            item.level == nextLevel -> accent
+                            item.stars > 0 -> accent.copy(alpha = 0.55f)
+                            item.isUnlocked -> MaterialTheme.colorScheme.outline
+                            else -> Color.Transparent
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .aspectRatio(0.92f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(bgColor)
+                                .border(if (item.level == nextLevel) 2.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
+                                .clickable(enabled = item.isUnlocked) { onSelectLevel(item.level) }
+                                .testTag("level_tile_${item.level}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!item.isUnlocked) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Lock,
+                                        contentDescription = "Уровень ${item.level} заблокирован",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "${item.level}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            } else {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "${item.level}",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    StarsRow(stars = item.stars, starSize = 12.dp)
+                                }
                             }
                         }
                     }

@@ -1,10 +1,14 @@
 package com.example
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -57,6 +61,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -125,6 +130,7 @@ import com.example.ui.games.WordConnectGameScreen
 import com.example.ui.screens.DomainsScreen
 import com.example.ui.screens.HubScreen
 import com.example.ui.screens.LevelMapScreen
+import com.example.ui.screens.PreloaderScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.StatsScreen
 import com.example.ui.theme.NeuroChallengeTheme
@@ -181,7 +187,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             NeuroChallengeTheme {
-                NeuroChallengeApp()
+                var preloaderDone by rememberSaveable { mutableStateOf(false) }
+                Crossfade(
+                    targetState = preloaderDone,
+                    animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing),
+                    label = "preloader_to_app"
+                ) { ready ->
+                    if (!ready) {
+                        PreloaderScreen(onFinished = { preloaderDone = true })
+                    } else {
+                        NeuroChallengeApp()
+                    }
+                }
             }
         }
     }
@@ -197,6 +214,7 @@ fun NeuroChallengeApp() {
     val mainViewModel: MainViewModel = viewModel(factory = MainViewModel.Factory(repository))
     val hubState by mainViewModel.hubState.collectAsStateWithLifecycle()
     val updateState by mainViewModel.updateState.collectAsStateWithLifecycle()
+    var showExitConfirmDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(context) {
         mainViewModel.checkForUpdatesSilentlyOnLaunch(context)
@@ -217,6 +235,14 @@ fun NeuroChallengeApp() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showTopChrome = currentRoute in TOP_DESTINATIONS.map { it.route }
+
+    BackHandler(
+        enabled = currentRoute == Routes.HUB &&
+            !showExitConfirmDialog &&
+            updateState.startupDialogRelease == null
+    ) {
+        showExitConfirmDialog = true
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isWide = maxWidth >= 640.dp
@@ -292,6 +318,7 @@ fun NeuroChallengeApp() {
 
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                     val topRoutes = remember { TOP_DESTINATIONS.map { it.route }.toSet() }
+                    val smoothEasing = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
                     NavHost(
                         navController = navController,
                         startDestination = Routes.HUB,
@@ -299,37 +326,37 @@ fun NeuroChallengeApp() {
                             val isTabSwitch = initialState.destination.route in topRoutes &&
                                 targetState.destination.route in topRoutes
                             if (isTabSwitch) {
-                                fadeIn(animationSpec = tween(210, easing = FastOutSlowInEasing))
+                                fadeIn(animationSpec = tween(260, easing = smoothEasing))
                             } else {
                                 slideInHorizontally(
-                                    initialOffsetX = { (it * 0.18f).toInt() },
-                                    animationSpec = tween(250, easing = FastOutSlowInEasing)
-                                ) + fadeIn(animationSpec = tween(220))
+                                    initialOffsetX = { (it * 0.08f).toInt() },
+                                    animationSpec = tween(360, easing = smoothEasing)
+                                ) + fadeIn(animationSpec = tween(320, easing = smoothEasing))
                             }
                         },
                         exitTransition = {
                             val isTabSwitch = initialState.destination.route in topRoutes &&
                                 targetState.destination.route in topRoutes
                             if (isTabSwitch) {
-                                fadeOut(animationSpec = tween(160))
+                                fadeOut(animationSpec = tween(200))
                             } else {
                                 slideOutHorizontally(
-                                    targetOffsetX = { -(it * 0.1f).toInt() },
-                                    animationSpec = tween(220, easing = FastOutSlowInEasing)
-                                ) + fadeOut(animationSpec = tween(180))
+                                    targetOffsetX = { -(it * 0.05f).toInt() },
+                                    animationSpec = tween(320, easing = smoothEasing)
+                                ) + fadeOut(animationSpec = tween(260))
                             }
                         },
                         popEnterTransition = {
                             slideInHorizontally(
-                                initialOffsetX = { -(it * 0.12f).toInt() },
-                                animationSpec = tween(240, easing = FastOutSlowInEasing)
-                            ) + fadeIn(animationSpec = tween(210))
+                                initialOffsetX = { -(it * 0.06f).toInt() },
+                                animationSpec = tween(340, easing = smoothEasing)
+                            ) + fadeIn(animationSpec = tween(300, easing = smoothEasing))
                         },
                         popExitTransition = {
                             slideOutHorizontally(
-                                targetOffsetX = { (it * 0.18f).toInt() },
-                                animationSpec = tween(220, easing = FastOutSlowInEasing)
-                            ) + fadeOut(animationSpec = tween(180))
+                                targetOffsetX = { (it * 0.08f).toInt() },
+                                animationSpec = tween(320, easing = smoothEasing)
+                            ) + fadeOut(animationSpec = tween(260))
                         }
                     ) {
                         composable(Routes.HUB) {
@@ -418,13 +445,20 @@ fun NeuroChallengeApp() {
                             val onResult: (Int, Int, Long) -> Unit = { stars, score, durationMs ->
                                 mainViewModel.saveGameResult(game, level, stars, score, durationMs)
                             }
-                            val onBack: () -> Unit = { navController.popBackStack() }
+                            val onBack: () -> Unit = {
+                                if (!navController.popBackStack()) {
+                                    navController.navigate(Routes.HUB) {
+                                        popUpTo(Routes.HUB) { inclusive = true }
+                                    }
+                                }
+                            }
+                            BackHandler(onBack = onBack)
 
                             AnimatedContent(
                                 targetState = tutorialAccepted,
                                 transitionSpec = {
-                                    (fadeIn(tween(240)) + scaleIn(initialScale = 0.96f, animationSpec = tween(240))) togetherWith
-                                        fadeOut(tween(180))
+                                    (fadeIn(tween(300, easing = FastOutSlowInEasing)) + scaleIn(initialScale = 0.97f, animationSpec = tween(300))) togetherWith
+                                        fadeOut(tween(220))
                                 },
                                 label = "tutorial_to_game"
                             ) { started ->
@@ -627,6 +661,41 @@ fun NeuroChallengeApp() {
                         ) {
                             Text("Отложить", maxLines = 1, softWrap = false)
                         }
+                    }
+                }
+            )
+        }
+
+        if (showExitConfirmDialog) {
+            AlertDialog(
+                onDismissRequest = { showExitConfirmDialog = false },
+                title = {
+                    AutoResizeText("Выйти из игры?")
+                },
+                text = {
+                    Text(
+                        text = "Вы уверены, что хотите закрыть НейроВызов?",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showExitConfirmDialog = false
+                            (context as? Activity)?.finish()
+                        },
+                        contentPadding = CompactButtonPadding,
+                        modifier = Modifier.testTag("confirm_exit_app_button")
+                    ) {
+                        AutoResizeText("Выйти")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showExitConfirmDialog = false },
+                        modifier = Modifier.testTag("cancel_exit_app_button")
+                    ) {
+                        Text("Остаться", maxLines = 1, softWrap = false)
                     }
                 }
             )

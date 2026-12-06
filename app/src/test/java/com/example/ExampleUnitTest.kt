@@ -142,13 +142,17 @@ class ExampleUnitTest {
             assertTrue(GitHubUpdateChecker.isValidApkFile(validApk))
             assertFalse(GitHubUpdateChecker.isValidApkFile(htmlError))
 
-            val gitBlobSample = java.io.File(tempDir, "hello.txt").apply {
+            val shaSample = java.io.File(tempDir, "hello.txt").apply {
                 writeBytes("hello\n".toByteArray(Charsets.UTF_8))
             }
-            // Standard `git hash-object` SHA-1 for "hello\n"
+            // Standard SHA-256 of "hello\n"
             assertEquals(
-                "ce013625030ba8dba906f756967f9e9ca394464a",
-                GitHubUpdateChecker.computeGitBlobSha(gitBlobSample)
+                "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+                GitHubUpdateChecker.computeSha256(shaSample)
+            )
+            assertEquals(
+                "abc123",
+                GitHubUpdateChecker.normalizeEtag("W/\"abc123\"")
             )
         } finally {
             tempDir.deleteRecursively()
@@ -156,58 +160,76 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun githubRepoApkUpdate_detectsShaAndTimestampChanges() {
-        val buildTime = GitHubUpdateChecker.parseIsoUtcMillis("2026-12-06T08:00:00Z")!!
-        val newerCommitTime = GitHubUpdateChecker.parseIsoUtcMillis("2026-12-06T08:15:00Z")!!
-        val olderCommitTime = GitHubUpdateChecker.parseIsoUtcMillis("2026-12-05T20:00:00Z")!!
+    fun githubDirectApkUpdate_evaluatesVersionCodeNameShaAndSize() {
+        val url = "https://raw.githubusercontent.com/demaxio/brain_games/HEAD/app-debug.apk"
+        val sameSha = "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+        val otherSha = "1111111111111111111111111111111111111111111111111111111111111111"
 
-        val entry = com.example.data.update.RepoApkEntry(
-            blobSha = "abcdef1234567890",
-            sizeBytes = 12_000_000L,
-            downloadUrl = "https://raw.githubusercontent.com/demaxio/brain_games/main/app-debug.apk",
-            htmlUrl = "https://github.com/demaxio/brain_games/blob/main/app-debug.apk"
+        // 1. Exact same ETag SHA-256 -> already up to date
+        val identical = GitHubUpdateChecker.evaluateDirectApkUpdate(
+            remote = com.example.data.update.DirectApkMetadata(
+                url = url,
+                sizeBytes = 20_000_000L,
+                normalizedEtag = sameSha,
+                versionCode = 4,
+                versionName = "1.1.2"
+            ),
+            localSha256 = sameSha,
+            localSizeBytes = 20_000_000L,
+            currentVersion = "1.1.2",
+            currentVersionCode = 4
         )
+        assertEquals(null, identical)
 
-        // Identical SHA -> already up to date even with newer commit timestamp
-        val sameShaResult = GitHubUpdateChecker.evaluateRepoApkUpdate(
-            apkEntry = entry,
-            commit = com.example.data.update.RepoApkCommit("sha1", "Upload app-debug.apk", newerCommitTime, null),
-            localBlobSha = "abcdef1234567890",
-            currentVersion = "1.1.1",
-            buildTimestampMs = buildTime
+        // 2. Remote APK has higher versionName -> update available
+        val newerVersion = GitHubUpdateChecker.evaluateDirectApkUpdate(
+            remote = com.example.data.update.DirectApkMetadata(
+                url = url,
+                sizeBytes = 20_500_000L,
+                normalizedEtag = otherSha,
+                versionCode = 5,
+                versionName = "1.1.3"
+            ),
+            localSha256 = sameSha,
+            localSizeBytes = 20_000_000L,
+            currentVersion = "1.1.2",
+            currentVersionCode = 4
         )
-        assertEquals(null, sameShaResult)
+        assertEquals("v1.1.3", newerVersion?.tagName)
+        assertEquals(url, newerVersion?.apkDownloadUrl)
 
-        // Different SHA + newer commit timestamp without version in message -> detects update
-        val newerApkResult = GitHubUpdateChecker.evaluateRepoApkUpdate(
-            apkEntry = entry,
-            commit = com.example.data.update.RepoApkCommit("sha2", "Update app-debug.apk", newerCommitTime, null),
-            localBlobSha = "1111111111111111",
-            currentVersion = "1.1.1",
-            buildTimestampMs = buildTime
+        // 3. Remote APK has older versionName/versionCode -> never downgrade
+        val olderApk = GitHubUpdateChecker.evaluateDirectApkUpdate(
+            remote = com.example.data.update.DirectApkMetadata(
+                url = url,
+                sizeBytes = 20_400_000L,
+                normalizedEtag = otherSha,
+                versionCode = 3,
+                versionName = "1.1.1"
+            ),
+            localSha256 = sameSha,
+            localSizeBytes = 20_000_000L,
+            currentVersion = "1.1.2",
+            currentVersionCode = 4
         )
-        assertTrue(newerApkResult != null)
-        assertEquals(entry.downloadUrl, newerApkResult?.apkDownloadUrl)
+        assertEquals(null, olderApk)
 
-        // Different SHA + older commit timestamp without higher version -> does not downgrade
-        val olderApkResult = GitHubUpdateChecker.evaluateRepoApkUpdate(
-            apkEntry = entry,
-            commit = com.example.data.update.RepoApkCommit("sha3", "Update app-debug.apk", olderCommitTime, null),
-            localBlobSha = "1111111111111111",
-            currentVersion = "1.1.1",
-            buildTimestampMs = buildTime
+        // 4. Same version number but different binary size -> hotfix rebuild detected
+        val hotfixApk = GitHubUpdateChecker.evaluateDirectApkUpdate(
+            remote = com.example.data.update.DirectApkMetadata(
+                url = url,
+                sizeBytes = 20_555_000L,
+                normalizedEtag = otherSha,
+                versionCode = 4,
+                versionName = "1.1.2"
+            ),
+            localSha256 = sameSha,
+            localSizeBytes = 20_000_000L,
+            currentVersion = "1.1.2",
+            currentVersionCode = 4
         )
-        assertEquals(null, olderApkResult)
-
-        // Different SHA + explicit higher version in commit message -> detects update
-        val versionedResult = GitHubUpdateChecker.evaluateRepoApkUpdate(
-            apkEntry = entry,
-            commit = com.example.data.update.RepoApkCommit("sha4", "Release v1.1.2 debug apk", olderCommitTime, null),
-            localBlobSha = "1111111111111111",
-            currentVersion = "1.1.1",
-            buildTimestampMs = buildTime
-        )
-        assertEquals("v1.1.2", versionedResult?.tagName)
+        assertTrue(hotfixApk != null)
+        assertEquals("v1.1.2", hotfixApk?.tagName)
     }
 
     @Test

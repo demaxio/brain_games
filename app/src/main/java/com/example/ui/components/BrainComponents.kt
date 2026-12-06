@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -516,6 +517,10 @@ fun GamePlayScaffold(
     content: @Composable (Modifier) -> Unit
 ) {
     var showHelp by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = showHelp) {
+        showHelp = false
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),

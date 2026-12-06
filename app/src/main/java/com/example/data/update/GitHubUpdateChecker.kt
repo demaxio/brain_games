@@ -7,21 +7,20 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.example.BuildConfig
-import com.example.data.repository.SimpleJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
+import java.util.zip.Inflater
+import java.util.zip.ZipInputStream
 
 data class GitHubReleaseInfo(
     val tagName: String,
@@ -33,18 +32,24 @@ data class GitHubReleaseInfo(
     val apkSizeBytes: Long? = null
 )
 
-internal data class RepoApkEntry(
-    val blobSha: String?,
+internal data class DirectApkMetadata(
+    val url: String,
     val sizeBytes: Long?,
-    val downloadUrl: String?,
-    val htmlUrl: String?
+    val normalizedEtag: String?,
+    val versionCode: Int?,
+    val versionName: String?
 )
 
-internal data class RepoApkCommit(
-    val commitSha: String?,
-    val message: String,
-    val commitTimeMs: Long?,
-    val htmlUrl: String?
+internal data class ParsedManifestVersion(
+    val versionCode: Int?,
+    val versionName: String?
+)
+
+internal data class ZipCentralEntry(
+    val method: Int,
+    val compressedSize: Int,
+    val uncompressedSize: Int,
+    val localHeaderOffset: Long
 )
 
 sealed interface UpdateCheckResult {
@@ -57,13 +62,12 @@ object GitHubUpdateChecker {
     const val REPO_OWNER = "demaxio"
     const val REPO_NAME = "brain_games"
     const val REPO_APK_FILE_NAME = "app-debug.apk"
-    const val REPO_RELEASES_WEB_URL = "https://github.com/$REPO_OWNER/$REPO_NAME/releases"
-    private const val REPO_WEB_URL = "https://github.com/$REPO_OWNER/$REPO_NAME"
-    private const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest"
-    private const val ALL_RELEASES_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases?per_page=1"
-    private const val TAGS_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/tags?per_page=1"
-    private const val ROOT_CONTENTS_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/contents"
-    private const val APK_COMMITS_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/commits?path=$REPO_APK_FILE_NAME&per_page=1"
+    const val DIRECT_APK_URL = "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/HEAD/$REPO_APK_FILE_NAME"
+    private val DIRECT_APK_CANDIDATES = listOf(
+        "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/HEAD/$REPO_APK_FILE_NAME",
+        "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/main/$REPO_APK_FILE_NAME",
+        "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/master/$REPO_APK_FILE_NAME"
+    )
     private const val UPDATES_CACHE_DIR = "updates"
 
     fun isNewerVersion(remoteTag: String, currentVersion: String = BuildConfig.VERSION_NAME): Boolean {
@@ -91,40 +95,19 @@ object GitHubUpdateChecker {
         }.ifEmpty { listOf(0) }
     }
 
-    internal fun parseVersionFromCommitMessage(message: String): String? {
-        val match = Regex("""\b[vV]?(\d+\.\d+(?:\.\d+)?)\b""").find(message)
-        return match?.groupValues?.getOrNull(1)
-    }
-
-    internal fun parseIsoUtcMillis(raw: String?): Long? {
+    internal fun normalizeEtag(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
-        val trimmed = raw.trim()
-        val formats = listOf(
-            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-            "yyyy-MM-dd'T'HH:mm:ssXXX"
-        )
-        for (pattern in formats) {
-            try {
-                val sdf = SimpleDateFormat(pattern, Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
-                    isLenient = false
-                }
-                val parsed = sdf.parse(trimmed)
-                if (parsed != null) return parsed.time
-            } catch (_: Exception) {
-                // try next pattern
-            }
-        }
-        return null
+        return raw.trim()
+            .removePrefix("W/")
+            .trim()
+            .trim('"')
+            .takeIf { it.isNotEmpty() }
     }
 
-    internal fun computeGitBlobSha(file: File): String? {
+    internal fun computeSha256(file: File): String? {
         if (!file.exists() || !file.isFile) return null
         return runCatching {
-            val length = file.length()
-            val digest = MessageDigest.getInstance("SHA-1")
-            digest.update("blob $length\u0000".toByteArray(Charsets.UTF_8))
+            val digest = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(16 * 1024)
             FileInputStream(file).use { input ->
                 while (true) {
@@ -137,244 +120,446 @@ object GitHubUpdateChecker {
         }.getOrNull()
     }
 
-    fun getInstalledApkGitBlobSha(context: Context): String? {
-        val sourcePath = context.applicationInfo?.sourceDir ?: return null
-        return computeGitBlobSha(File(sourcePath))
-    }
-
-    internal fun evaluateRepoApkUpdate(
-        apkEntry: RepoApkEntry?,
-        commit: RepoApkCommit?,
-        localBlobSha: String?,
+    internal fun evaluateDirectApkUpdate(
+        remote: DirectApkMetadata?,
+        localSha256: String?,
+        localSizeBytes: Long?,
         currentVersion: String = BuildConfig.VERSION_NAME,
-        buildTimestampMs: Long = BuildConfig.BUILD_TIMESTAMP_MS
+        currentVersionCode: Int = BuildConfig.VERSION_CODE
     ): GitHubReleaseInfo? {
-        if (apkEntry == null || apkEntry.downloadUrl.isNullOrBlank()) return null
+        if (remote == null) return null
 
-        val remoteSha = apkEntry.blobSha
-        if (!remoteSha.isNullOrBlank() && !localBlobSha.isNullOrBlank() &&
-            remoteSha.equals(localBlobSha, ignoreCase = true)
+        val remoteEtag = remote.normalizedEtag
+        if (!remoteEtag.isNullOrBlank() && !localSha256.isNullOrBlank() &&
+            remoteEtag.equals(localSha256, ignoreCase = true)
         ) {
             return null
         }
 
-        val commitMsg = commit?.message?.trim().orEmpty()
-        val commitVersion = parseVersionFromCommitMessage(commitMsg)
-        val commitTimeMs = commit?.commitTimeMs
+        val rVer = remote.versionName?.trim()?.takeIf { it.isNotEmpty() }
+        val rCode = remote.versionCode
 
         val isUpdate = when {
-            commitVersion != null && isNewerVersion(commitVersion, currentVersion) -> true
-            commitVersion != null && isNewerVersion(currentVersion, commitVersion) -> false
-            else -> commitTimeMs != null && commitTimeMs > buildTimestampMs + 5_000L
+            rVer != null && isNewerVersion(rVer, currentVersion) -> true
+            rVer != null && isNewerVersion(currentVersion, rVer) -> false
+            rCode != null && rCode > currentVersionCode -> true
+            rCode != null && rCode < currentVersionCode -> false
+            remote.sizeBytes != null && remote.sizeBytes > 0L &&
+                localSizeBytes != null && localSizeBytes > 0L &&
+                remote.sizeBytes != localSizeBytes -> true
+            else -> false
         }
         if (!isUpdate) return null
 
-        val labelDate = commitTimeMs?.let { ms ->
-            SimpleDateFormat("dd.MM HH:mm", Locale.US).apply {
-                timeZone = TimeZone.getTimeZone("Europe/Moscow")
-            }.format(Date(ms))
-        }
-        val tagName = when {
-            commitVersion != null -> "v$commitVersion"
-            labelDate != null -> "от $labelDate"
-            else -> "новая сборка"
-        }
-        val notes = commitMsg
-            .lineSequence()
-            .firstOrNull { it.isNotBlank() }
-            ?.take(180)
-            ?: "Доступна обновлённая версия игры."
+        val tagLabel = rVer?.let { "v$it" } ?: "новая сборка"
+        val sizeLine = remote.sizeBytes?.takeIf { it > 0L }?.let {
+            "Размер файла: ${formatBytesMb(it)}."
+        } ?: "Готова к загрузке и установке."
 
         return GitHubReleaseInfo(
-            tagName = tagName,
-            releaseTitle = "Обновление $tagName",
-            notes = notes,
-            htmlUrl = commit?.htmlUrl ?: apkEntry.htmlUrl ?: REPO_WEB_URL,
-            apkDownloadUrl = apkEntry.downloadUrl,
+            tagName = tagLabel,
+            releaseTitle = "Обновление $tagLabel",
+            notes = sizeLine,
+            htmlUrl = remote.url,
+            apkDownloadUrl = remote.url,
             apkFileName = REPO_APK_FILE_NAME,
-            apkSizeBytes = apkEntry.sizeBytes
+            apkSizeBytes = remote.sizeBytes
         )
     }
 
     suspend fun checkForUpdate(
         context: Context? = null,
         currentVersion: String = BuildConfig.VERSION_NAME,
-        buildTimestampMs: Long = BuildConfig.BUILD_TIMESTAMP_MS
-    ): UpdateCheckResult =
-        withContext(Dispatchers.IO) {
-            try {
-                val repoApkEntry = runCatching { fetchRepoRootApkEntry() }.getOrNull()
-                val release = fetchLatestReleaseObject() ?: fetchLatestTagFallback()
+        currentVersionCode: Int = BuildConfig.VERSION_CODE
+    ): UpdateCheckResult = withContext(Dispatchers.IO) {
+        try {
+            val localFile = context?.applicationInfo?.sourceDir?.let(::File)?.takeIf { it.exists() && it.isFile }
+            val localSha256 = localFile?.let(::computeSha256)
+            val localSize = localFile?.length()
 
-                if (release != null && isNewerVersion(release.tagName, currentVersion)) {
-                    val enriched = if (release.apkDownloadUrl.isNullOrBlank() && repoApkEntry?.downloadUrl != null) {
-                        release.copy(
-                            apkDownloadUrl = repoApkEntry.downloadUrl,
-                            apkFileName = REPO_APK_FILE_NAME,
-                            apkSizeBytes = repoApkEntry.sizeBytes
-                        )
-                    } else {
-                        release
+            var lastError: Exception? = null
+            for (candidateUrl in DIRECT_APK_CANDIDATES) {
+                try {
+                    val head = headDirectApk(candidateUrl) ?: continue
+                    val (resolvedUrl, headSize, headEtag) = head
+
+                    // Fast path: if ETag matches installed APK SHA-256 and size matches, already up to date
+                    if (headEtag != null && localSha256 != null &&
+                        headEtag.equals(localSha256, ignoreCase = true) &&
+                        (headSize == null || localSize == null || headSize == localSize)
+                    ) {
+                        return@withContext UpdateCheckResult.UpToDate(currentVersion)
                     }
-                    return@withContext UpdateCheckResult.UpdateAvailable(enriched)
-                }
 
-                if (repoApkEntry != null) {
-                    val commit = runCatching { fetchRepoApkLatestCommit() }.getOrNull()
-                    val localBlobSha = context?.let(::getInstalledApkGitBlobSha)
-                    val repoUpdate = evaluateRepoApkUpdate(
-                        apkEntry = repoApkEntry,
-                        commit = commit,
-                        localBlobSha = localBlobSha,
-                        currentVersion = currentVersion,
-                        buildTimestampMs = buildTimestampMs
+                    val manifestVersion = fetchRemoteManifestVersion(resolvedUrl, headSize)
+                    val metadata = DirectApkMetadata(
+                        url = resolvedUrl,
+                        sizeBytes = headSize,
+                        normalizedEtag = headEtag,
+                        versionCode = manifestVersion?.versionCode,
+                        versionName = manifestVersion?.versionName
                     )
-                    if (repoUpdate != null) {
-                        return@withContext UpdateCheckResult.UpdateAvailable(repoUpdate)
+
+                    val update = evaluateDirectApkUpdate(
+                        remote = metadata,
+                        localSha256 = localSha256,
+                        localSizeBytes = localSize,
+                        currentVersion = currentVersion,
+                        currentVersionCode = currentVersionCode
+                    )
+                    return@withContext if (update != null) {
+                        UpdateCheckResult.UpdateAvailable(update)
+                    } else {
+                        UpdateCheckResult.UpToDate(currentVersion)
+                    }
+                } catch (e: Exception) {
+                    lastError = e
+                }
+            }
+
+            if (lastError != null) {
+                UpdateCheckResult.Error(lastError.localizedMessage ?: "Не удалось проверить обновления")
+            } else {
+                UpdateCheckResult.Error("Файл обновления не найден по прямой ссылке")
+            }
+        } catch (e: Exception) {
+            UpdateCheckResult.Error(e.localizedMessage ?: "Не удалось проверить обновления")
+        }
+    }
+
+    private fun headDirectApk(initialUrl: String): Triple<String, Long?, String?>? {
+        var currentUrl = initialUrl
+        var redirects = 0
+        while (redirects <= 6) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "HEAD"
+                instanceFollowRedirects = false
+                useCaches = false
+                defaultUseCaches = false
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("Accept-Encoding", "identity")
+                setRequestProperty("Cache-Control", "no-cache, no-store")
+                setRequestProperty("Pragma", "no-cache")
+                setRequestProperty("User-Agent", "NeuroChallenge-Android/${BuildConfig.VERSION_NAME}")
+            }
+            val code = conn.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val loc = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (loc.isNullOrBlank()) throw IllegalStateException("Пустой редирект")
+                val resolved = URL(URL(currentUrl), loc).toString()
+                if (!resolved.startsWith("https://", ignoreCase = true)) {
+                    throw IllegalStateException("Небезопасный редирект")
+                }
+                currentUrl = resolved
+                redirects++
+                continue
+            }
+            try {
+                if (code == HttpURLConnection.HTTP_NOT_FOUND) return null
+                if (code !in 200..299) {
+                    throw IllegalStateException("Код ответа сервера: $code")
+                }
+                val contentLen = conn.contentLengthLong.takeIf { it > 0L }
+                val etag = normalizeEtag(conn.getHeaderField("ETag"))
+                return Triple(currentUrl, contentLen, etag)
+            } finally {
+                conn.disconnect()
+            }
+        }
+        throw IllegalStateException("Слишком много перенаправлений")
+    }
+
+    private fun fetchRemoteManifestVersion(url: String, knownTotalSize: Long?): ParsedManifestVersion? {
+        val tailBytesToRead = 65_536L
+        val tailResp = rangeGet(url, "bytes=-$tailBytesToRead")
+        try {
+            val code = tailResp.responseCode
+            if (code == 206) {
+                val tailData = tailResp.inputStream.use { it.readBytes() }
+                val totalSize = parseContentRangeTotal(tailResp.getHeaderField("Content-Range"))
+                    ?: knownTotalSize
+                    ?: tailData.size.toLong()
+                tailResp.disconnect()
+
+                val tailStart = (totalSize - tailData.size.toLong()).coerceAtLeast(0L)
+                val eocd = findZipEocd(tailData, tailStart) ?: return null
+                val (cdOffset, cdSize) = eocd
+
+                val cdData: ByteArray = if (cdOffset >= tailStart && cdOffset + cdSize <= tailStart + tailData.size) {
+                    val relStart = (cdOffset - tailStart).toInt()
+                    tailData.copyOfRange(relStart, relStart + cdSize)
+                } else {
+                    val cdResp = rangeGet(url, "bytes=$cdOffset-${cdOffset + cdSize - 1}")
+                    try {
+                        if (cdResp.responseCode !in listOf(200, 206)) return null
+                        cdResp.inputStream.use { it.readBytes() }
+                    } finally {
+                        cdResp.disconnect()
                     }
                 }
 
-                UpdateCheckResult.UpToDate(currentVersion)
-            } catch (e: Exception) {
-                UpdateCheckResult.Error(
-                    e.localizedMessage ?: "Не удалось проверить обновления"
-                )
+                val entry = findZipCentralEntry(cdData, "AndroidManifest.xml") ?: return null
+                val fetchEnd = entry.localHeaderOffset + 30L + 512L + entry.compressedSize.toLong() - 1L
+                val entryResp = rangeGet(url, "bytes=${entry.localHeaderOffset}-$fetchEnd")
+                val entryBytes = try {
+                    if (entryResp.responseCode !in listOf(200, 206)) return null
+                    entryResp.inputStream.use { it.readBytes() }
+                } finally {
+                    entryResp.disconnect()
+                }
+                val manifestXml = extractManifestFromLocalHeaderBytes(entryBytes, entry) ?: return null
+                return parseBinaryAndroidManifestVersion(manifestXml)
+            } else if (code == 200) {
+                // Fallback when server does not support Range requests
+                ZipInputStream(tailResp.inputStream).use { zis ->
+                    while (true) {
+                        val ze = zis.nextEntry ?: break
+                        if (ze.name == "AndroidManifest.xml") {
+                            val bytes = zis.readBytes()
+                            return parseBinaryAndroidManifestVersion(bytes)
+                        }
+                    }
+                }
             }
-        }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun fetchLatestReleaseObject(): GitHubReleaseInfo? {
-        val latestResp = httpGet(LATEST_RELEASE_API)
-        val obj: Map<String, Any?>? = when (latestResp.first) {
-            200 -> SimpleJson.parseObject(latestResp.second)
-            404 -> {
-                val listResp = httpGet(ALL_RELEASES_API)
-                if (listResp.first == 200) {
-                    val arr = SimpleJson.parseAny(listResp.second) as? List<*>
-                    arr?.firstOrNull() as? Map<String, Any?>
-                } else null
-            }
-            else -> throw IllegalStateException("Код ответа сервера: ${latestResp.first}")
-        }
-        if (obj == null) return null
-
-        val tagName = (obj["tag_name"] as? String)?.trim().orEmpty()
-        if (tagName.isEmpty()) return null
-        val name = (obj["name"] as? String)?.takeIf { it.isNotBlank() } ?: tagName
-        val body = (obj["body"] as? String)?.trim().orEmpty()
-        val htmlUrl = (obj["html_url"] as? String)?.takeIf { it.isNotBlank() } ?: REPO_RELEASES_WEB_URL
-        val assets = obj["assets"] as? List<*> ?: emptyList<Any?>()
-        val apkAssets = assets.mapNotNull { raw ->
-            val asset = raw as? Map<String, Any?> ?: return@mapNotNull null
-            val assetName = (asset["name"] as? String).orEmpty()
-            val dl = asset["browser_download_url"] as? String
-            val size = (asset["size"] as? Number)?.toLong()
-            if (assetName.endsWith(".apk", ignoreCase = true) && !dl.isNullOrBlank()) {
-                Triple(assetName, dl, size)
-            } else {
-                null
-            }
-        }
-        val preferredApk = apkAssets.firstOrNull { (fileName, _, _) ->
-            fileName.contains("debug", ignoreCase = true) || fileName.equals(REPO_APK_FILE_NAME, ignoreCase = true)
-        } ?: apkAssets.firstOrNull()
-
-        return GitHubReleaseInfo(
-            tagName = tagName,
-            releaseTitle = name,
-            notes = body,
-            htmlUrl = htmlUrl,
-            apkDownloadUrl = preferredApk?.second,
-            apkFileName = preferredApk?.first,
-            apkSizeBytes = preferredApk?.third
-        )
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun fetchLatestTagFallback(): GitHubReleaseInfo? {
-        val resp = httpGet(TAGS_API)
-        if (resp.first != 200) return null
-        val arr = SimpleJson.parseAny(resp.second) as? List<*> ?: return null
-        val first = arr.firstOrNull() as? Map<String, Any?> ?: return null
-        val tagName = (first["name"] as? String)?.trim().orEmpty()
-        if (tagName.isEmpty()) return null
-        return GitHubReleaseInfo(
-            tagName = tagName,
-            releaseTitle = "Версия $tagName",
-            notes = "Доступна новая версия игры.",
-            htmlUrl = "$REPO_RELEASES_WEB_URL/tag/$tagName",
-            apkDownloadUrl = null
-        )
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun fetchRepoRootApkEntry(): RepoApkEntry? {
-        val resp = httpGet(ROOT_CONTENTS_API)
-        if (resp.first != 200) return null
-        val arr = SimpleJson.parseAny(resp.second) as? List<*> ?: return null
-        val entry = arr.mapNotNull { it as? Map<String, Any?> }.firstOrNull { item ->
-            val name = (item["name"] as? String).orEmpty()
-            val path = (item["path"] as? String).orEmpty()
-            name.equals(REPO_APK_FILE_NAME, ignoreCase = true) ||
-                path.equals(REPO_APK_FILE_NAME, ignoreCase = true)
-        } ?: return null
-
-        val sha = (entry["sha"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
-        val size = (entry["size"] as? Number)?.toLong()
-        val downloadUrl = (entry["download_url"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
-            ?: "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/HEAD/$REPO_APK_FILE_NAME"
-        val htmlUrl = (entry["html_url"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
-
-        return RepoApkEntry(
-            blobSha = sha,
-            sizeBytes = size,
-            downloadUrl = downloadUrl,
-            htmlUrl = htmlUrl
-        )
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun fetchRepoApkLatestCommit(): RepoApkCommit? {
-        val resp = httpGet(APK_COMMITS_API)
-        if (resp.first != 200) return null
-        val arr = SimpleJson.parseAny(resp.second) as? List<*> ?: return null
-        val first = arr.firstOrNull() as? Map<String, Any?> ?: return null
-        val commitObj = first["commit"] as? Map<String, Any?>
-        val message = (commitObj?.get("message") as? String).orEmpty()
-        val committer = commitObj?.get("committer") as? Map<String, Any?>
-        val author = commitObj?.get("author") as? Map<String, Any?>
-        val dateStr = (committer?.get("date") as? String) ?: (author?.get("date") as? String)
-        val commitTimeMs = parseIsoUtcMillis(dateStr)
-        val sha = (first["sha"] as? String)?.trim()
-        val htmlUrl = (first["html_url"] as? String)?.trim()
-        return RepoApkCommit(
-            commitSha = sha,
-            message = message,
-            commitTimeMs = commitTimeMs,
-            htmlUrl = htmlUrl
-        )
-    }
-
-    private fun httpGet(urlString: String): Pair<Int, String> {
-        val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            useCaches = false
-            defaultUseCaches = false
-            connectTimeout = 10_000
-            readTimeout = 10_000
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("Cache-Control", "no-cache, no-store")
-            setRequestProperty("Pragma", "no-cache")
-            setRequestProperty("User-Agent", "NeuroChallenge-Android/${BuildConfig.VERSION_NAME}")
-        }
-        return try {
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            code to body
         } finally {
-            conn.disconnect()
+            tailResp.disconnect()
         }
+        return null
+    }
+
+    private fun rangeGet(initialUrl: String, rangeHeader: String): HttpURLConnection {
+        var currentUrl = initialUrl
+        var redirects = 0
+        while (redirects <= 6) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                useCaches = false
+                defaultUseCaches = false
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                setRequestProperty("Range", rangeHeader)
+                setRequestProperty("Accept-Encoding", "identity")
+                setRequestProperty("Cache-Control", "no-cache, no-store")
+                setRequestProperty("Pragma", "no-cache")
+                setRequestProperty("User-Agent", "NeuroChallenge-Android/${BuildConfig.VERSION_NAME}")
+            }
+            val code = conn.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val loc = conn.getHeaderField("Location")
+                conn.disconnect()
+                if (loc.isNullOrBlank()) throw IllegalStateException("Пустой редирект")
+                val resolved = URL(URL(currentUrl), loc).toString()
+                if (!resolved.startsWith("https://", ignoreCase = true)) {
+                    throw IllegalStateException("Небезопасный редирект")
+                }
+                currentUrl = resolved
+                redirects++
+            } else {
+                return conn
+            }
+        }
+        throw IllegalStateException("Слишком много перенаправлений")
+    }
+
+    private fun parseContentRangeTotal(header: String?): Long? {
+        if (header.isNullOrBlank()) return null
+        val slash = header.substringAfterLast('/', "").trim()
+        return slash.toLongOrNull()?.takeIf { it > 0L }
+    }
+
+    private fun le16(data: ByteArray, offset: Int): Int {
+        return (data[offset].toInt() and 0xFF) or
+            ((data[offset + 1].toInt() and 0xFF) shl 8)
+    }
+
+    private fun le32(data: ByteArray, offset: Int): Long {
+        return (data[offset].toLong() and 0xFFL) or
+            ((data[offset + 1].toLong() and 0xFFL) shl 8) or
+            ((data[offset + 2].toLong() and 0xFFL) shl 16) or
+            ((data[offset + 3].toLong() and 0xFFL) shl 24)
+    }
+
+    internal fun findZipEocd(tail: ByteArray, tailStartOffset: Long): Pair<Long, Int>? {
+        val minPos = (tail.size - 22).coerceAtLeast(0)
+        for (i in minPos downTo 0) {
+            if (tail[i] == 0x50.toByte() &&
+                tail[i + 1] == 0x4B.toByte() &&
+                tail[i + 2] == 0x05.toByte() &&
+                tail[i + 3] == 0x06.toByte()
+            ) {
+                val cdSize = le32(tail, i + 12).toInt()
+                val cdOffset = le32(tail, i + 16)
+                if (cdSize > 0 && cdOffset >= 0 && cdOffset < tailStartOffset + i) {
+                    return cdOffset to cdSize
+                }
+            }
+        }
+        return null
+    }
+
+    internal fun findZipCentralEntry(cd: ByteArray, targetName: String): ZipCentralEntry? {
+        var pos = 0
+        while (pos + 46 <= cd.size) {
+            if (le32(cd, pos) != 0x02014B50L) break
+            val method = le16(cd, pos + 10)
+            val compSize = le32(cd, pos + 20).toInt()
+            val uncompSize = le32(cd, pos + 24).toInt()
+            val nameLen = le16(cd, pos + 28)
+            val extraLen = le16(cd, pos + 30)
+            val commentLen = le16(cd, pos + 32)
+            val localOffset = le32(cd, pos + 42)
+            if (pos + 46 + nameLen <= cd.size) {
+                val name = String(cd, pos + 46, nameLen, Charsets.UTF_8)
+                if (name == targetName) {
+                    return ZipCentralEntry(
+                        method = method,
+                        compressedSize = compSize,
+                        uncompressedSize = uncompSize,
+                        localHeaderOffset = localOffset
+                    )
+                }
+            }
+            pos += 46 + nameLen + extraLen + commentLen
+        }
+        return null
+    }
+
+    private fun extractManifestFromLocalHeaderBytes(bytes: ByteArray, entry: ZipCentralEntry): ByteArray? {
+        if (bytes.size < 30 || le32(bytes, 0) != 0x04034B50L) return null
+        val nameLen = le16(bytes, 26)
+        val extraLen = le16(bytes, 28)
+        val dataStart = 30 + nameLen + extraLen
+        val dataEnd = dataStart + entry.compressedSize
+        if (dataStart < 30 || dataEnd > bytes.size) return null
+
+        return when (entry.method) {
+            0 -> bytes.copyOfRange(dataStart, dataEnd)
+            8 -> {
+                val inflater = Inflater(true)
+                try {
+                    inflater.setInput(bytes, dataStart, entry.compressedSize)
+                    val out = ByteArrayOutputStream(entry.uncompressedSize.coerceAtLeast(1024))
+                    val buf = ByteArray(4096)
+                    while (!inflater.finished()) {
+                        val n = inflater.inflate(buf)
+                        if (n == 0) {
+                            if (inflater.needsInput() || inflater.needsDictionary()) break
+                        } else {
+                            out.write(buf, 0, n)
+                        }
+                    }
+                    out.toByteArray()
+                } finally {
+                    inflater.end()
+                }
+            }
+            else -> null
+        }
+    }
+
+    internal fun parseBinaryAndroidManifestVersion(data: ByteArray): ParsedManifestVersion? {
+        if (data.size < 16) return null
+        val magic = le16(data, 0)
+        if (magic != 0x0003) return null
+        val spOff = le16(data, 2)
+        if (spOff + 28 > data.size || le16(data, spOff) != 0x0001) return null
+
+        val spHdr = le16(data, spOff + 2)
+        val spSize = le32(data, spOff + 4).toInt()
+        val strCount = le32(data, spOff + 8).toInt()
+        val flags = le32(data, spOff + 16).toInt()
+        val stringsStart = spOff + le32(data, spOff + 20).toInt()
+        val isUtf8 = (flags and (1 shl 8)) != 0
+        val offsetsBase = spOff + spHdr
+
+        if (strCount <= 0 || offsetsBase + strCount * 4 > data.size) return null
+
+        val strings = ArrayList<String>(strCount)
+        for (i in 0 until strCount) {
+            var off = stringsStart + le32(data, offsetsBase + i * 4).toInt()
+            if (off < 0 || off >= data.size) {
+                strings.add("")
+                continue
+            }
+            if (isUtf8) {
+                val c0 = data[off].toInt() and 0xFF
+                off += if ((c0 and 0x80) != 0) 2 else 1
+                if (off >= data.size) {
+                    strings.add("")
+                    continue
+                }
+                val b0 = data[off].toInt() and 0xFF
+                val byteLen = if ((b0 and 0x80) != 0 && off + 1 < data.size) {
+                    val b1 = data[off + 1].toInt() and 0xFF
+                    off += 2
+                    ((b0 and 0x7F) shl 8) or b1
+                } else {
+                    off += 1
+                    b0
+                }
+                val safeLen = byteLen.coerceAtMost((data.size - off).coerceAtLeast(0))
+                strings.add(String(data, off, safeLen, Charsets.UTF_8))
+            } else {
+                if (off + 2 > data.size) {
+                    strings.add("")
+                    continue
+                }
+                var charLen = le16(data, off)
+                off += 2
+                if ((charLen and 0x8000) != 0 && off + 2 <= data.size) {
+                    charLen = ((charLen and 0x7FFF) shl 16) or le16(data, off)
+                    off += 2
+                }
+                val byteLen = (charLen * 2).coerceAtMost((data.size - off).coerceAtLeast(0))
+                strings.add(String(data, off, byteLen, Charsets.UTF_16LE))
+            }
+        }
+
+        var pos = spOff + spSize
+        while (pos + 8 <= data.size) {
+            val ctype = le16(data, pos)
+            val csize = le32(data, pos + 4).toInt()
+            if (csize < 8 || pos + csize > data.size) break
+            if (ctype == 0x0102 && pos + 30 <= data.size) {
+                val nameIdx = le32(data, pos + 20).toInt()
+                val attrStart = le16(data, pos + 24)
+                val attrSize = le16(data, pos + 26)
+                val attrCount = le16(data, pos + 28)
+                val elemName = strings.getOrNull(nameIdx)
+                if (elemName == "manifest") {
+                    var versionCode: Int? = null
+                    var versionName: String? = null
+                    for (a in 0 until attrCount) {
+                        val ao = pos + 16 + attrStart + a * attrSize
+                        if (ao + 20 > data.size) break
+                        val attrNameIdx = le32(data, ao + 4).toInt()
+                        val rawValIdx = le32(data, ao + 8).toInt()
+                        val vtype = data[ao + 15].toInt() and 0xFF
+                        val vdata = le32(data, ao + 16).toInt()
+                        when (strings.getOrNull(attrNameIdx)) {
+                            "versionCode" -> {
+                                if (vtype == 0x10 || vtype == 0x11) {
+                                    versionCode = vdata
+                                }
+                            }
+                            "versionName" -> {
+                                versionName = when {
+                                    vtype == 0x03 && vdata in strings.indices -> strings[vdata]
+                                    rawValIdx in strings.indices -> strings[rawValIdx]
+                                    else -> null
+                                }
+                            }
+                        }
+                    }
+                    return ParsedManifestVersion(versionCode, versionName)
+                }
+            }
+            pos += csize
+        }
+        return null
     }
 
     suspend fun downloadApk(
@@ -384,7 +569,7 @@ object GitHubUpdateChecker {
     ): Result<File> = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         val downloadUrl = release.apkDownloadUrl
-            ?: return@withContext Result.failure(IllegalStateException("В релизе не найден APK-файл"))
+            ?: return@withContext Result.failure(IllegalStateException("Не найдена прямая ссылка на APK"))
         if (!downloadUrl.startsWith("https://", ignoreCase = true)) {
             return@withContext Result.failure(IllegalArgumentException("Разрешена загрузка только по HTTPS"))
         }
@@ -470,9 +655,12 @@ object GitHubUpdateChecker {
             val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 instanceFollowRedirects = false
+                useCaches = false
+                defaultUseCaches = false
                 connectTimeout = 15_000
                 readTimeout = 30_000
-                setRequestProperty("Accept", "application/octet-stream, application/vnd.android.package-archive, */*")
+                setRequestProperty("Accept", "application/vnd.android.package-archive, application/octet-stream, */*")
+                setRequestProperty("Cache-Control", "no-cache, no-store")
                 setRequestProperty("User-Agent", "NeuroChallenge-Android/${BuildConfig.VERSION_NAME}")
             }
             val code = conn.responseCode
