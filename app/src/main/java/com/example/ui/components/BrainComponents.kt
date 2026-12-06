@@ -1,8 +1,16 @@
 package com.example.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +93,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +107,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -796,10 +806,30 @@ fun LevelResultOverlay(
     onRetry: () -> Unit,
     onExitToMap: () -> Unit
 ) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+
+    val backdropAlpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "result_backdrop"
+    )
+    val cardScale by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.86f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        label = "result_card_scale"
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.68f))
+            .background(Color.Black.copy(alpha = 0.68f * backdropAlpha))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {}
+            )
             .padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -807,6 +837,11 @@ fun LevelResultOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 400.dp)
+                .graphicsLayer {
+                    scaleX = cardScale
+                    scaleY = cardScale
+                    alpha = backdropAlpha
+                }
                 .border(1.dp, accentColor.copy(alpha = 0.45f), RoundedCornerShape(24.dp)),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -826,7 +861,35 @@ fun LevelResultOverlay(
                 )
 
                 if (won) {
-                    StarsRow(stars = stars, starSize = 36.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        for (i in 1..3) {
+                            val earned = i <= stars
+                            val starAnim = remember(i) { Animatable(if (earned) 0.4f else 1f) }
+                            LaunchedEffect(visible, i) {
+                                if (visible && earned) {
+                                    kotlinx.coroutines.delay((i - 1) * 90L)
+                                    starAnim.animateTo(
+                                        1f,
+                                        animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = if (earned) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                                contentDescription = null,
+                                tint = if (earned) StarGold else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .graphicsLayer {
+                                        scaleX = starAnim.value
+                                        scaleY = starAnim.value
+                                    }
+                            )
+                        }
+                    }
                 }
 
                 if (!message.isNullOrBlank()) {

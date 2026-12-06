@@ -18,6 +18,7 @@ android {
     targetSdk = 36
     versionCode = 3
     versionName = "1.1.1"
+    buildConfigField("long", "BUILD_TIMESTAMP_MS", "${System.currentTimeMillis()}L")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

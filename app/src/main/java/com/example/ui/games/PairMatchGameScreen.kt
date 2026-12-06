@@ -1,6 +1,9 @@
 package com.example.ui.games
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -245,22 +248,37 @@ fun PairMatchGameScreen(
                                     val idx = r * cols + c
                                     val card = cards[idx]
                                     val isFaceUp = isPeeking || card.matched || idx in flippedIndices
-                                    val scaleX by animateFloatAsState(
-                                        targetValue = if (isFaceUp) 1f else 0.96f,
-                                        animationSpec = tween(180),
-                                        label = "card_flip"
+                                    val rotation by animateFloatAsState(
+                                        targetValue = if (isFaceUp) 180f else 0f,
+                                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                                        label = "card_flip_rotation"
                                     )
+                                    val cardScale by animateFloatAsState(
+                                        targetValue = when {
+                                            card.matched -> 0.96f
+                                            idx in flippedIndices -> 1.04f
+                                            else -> 1f
+                                        },
+                                        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+                                        label = "card_scale"
+                                    )
+                                    val showFront = rotation > 90f
                                     val (icon, color) = PAIR_ICONS[card.pairId % PAIR_ICONS.size]
 
                                     Box(
                                         modifier = Modifier
                                             .size(cellSize)
-                                            .graphicsLayer { this.scaleX = scaleX }
+                                            .graphicsLayer {
+                                                rotationY = rotation
+                                                cameraDistance = 12f * density
+                                                scaleX = cardScale
+                                                scaleY = cardScale
+                                            }
                                             .clip(RoundedCornerShape(14.dp))
                                             .background(
                                                 when {
                                                     card.matched -> accent.copy(alpha = 0.22f)
-                                                    isFaceUp -> MaterialTheme.colorScheme.surface
+                                                    showFront -> MaterialTheme.colorScheme.surface
                                                     else -> accent.copy(alpha = 0.14f)
                                                 }
                                             )
@@ -268,7 +286,7 @@ fun PairMatchGameScreen(
                                                 width = if (idx in flippedIndices) 2.dp else 1.dp,
                                                 color = when {
                                                     card.matched -> accent.copy(alpha = 0.65f)
-                                                    isFaceUp -> color.copy(alpha = 0.7f)
+                                                    showFront -> color.copy(alpha = 0.7f)
                                                     else -> accent.copy(alpha = 0.35f)
                                                 },
                                                 shape = RoundedCornerShape(14.dp)
@@ -285,12 +303,14 @@ fun PairMatchGameScreen(
                                             .testTag("pair_card_$idx"),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (isFaceUp) {
+                                        if (showFront) {
                                             Icon(
                                                 imageVector = icon,
                                                 contentDescription = null,
                                                 tint = color,
-                                                modifier = Modifier.size(cellSize * 0.52f)
+                                                modifier = Modifier
+                                                    .size(cellSize * 0.52f)
+                                                    .graphicsLayer { rotationY = 180f }
                                             )
                                         } else {
                                             Icon(

@@ -13,10 +13,15 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 data class GitHubReleaseInfo(
     val tagName: String,
@@ -28,6 +33,20 @@ data class GitHubReleaseInfo(
     val apkSizeBytes: Long? = null
 )
 
+internal data class RepoApkEntry(
+    val blobSha: String?,
+    val sizeBytes: Long?,
+    val downloadUrl: String?,
+    val htmlUrl: String?
+)
+
+internal data class RepoApkCommit(
+    val commitSha: String?,
+    val message: String,
+    val commitTimeMs: Long?,
+    val htmlUrl: String?
+)
+
 sealed interface UpdateCheckResult {
     data class UpdateAvailable(val release: GitHubReleaseInfo) : UpdateCheckResult
     data class UpToDate(val currentVersion: String) : UpdateCheckResult
@@ -37,10 +56,14 @@ sealed interface UpdateCheckResult {
 object GitHubUpdateChecker {
     const val REPO_OWNER = "demaxio"
     const val REPO_NAME = "brain_games"
+    const val REPO_APK_FILE_NAME = "app-debug.apk"
     const val REPO_RELEASES_WEB_URL = "https://github.com/$REPO_OWNER/$REPO_NAME/releases"
+    private const val REPO_WEB_URL = "https://github.com/$REPO_OWNER/$REPO_NAME"
     private const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest"
     private const val ALL_RELEASES_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases?per_page=1"
     private const val TAGS_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/tags?per_page=1"
+    private const val ROOT_CONTENTS_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/contents"
+    private const val APK_COMMITS_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/commits?path=$REPO_APK_FILE_NAME&per_page=1"
     private const val UPDATES_CACHE_DIR = "updates"
 
     fun isNewerVersion(remoteTag: String, currentVersion: String = BuildConfig.VERSION_NAME): Boolean {
@@ -68,21 +91,153 @@ object GitHubUpdateChecker {
         }.ifEmpty { listOf(0) }
     }
 
-    suspend fun checkForUpdate(currentVersion: String = BuildConfig.VERSION_NAME): UpdateCheckResult =
+    internal fun parseVersionFromCommitMessage(message: String): String? {
+        val match = Regex("""\b[vV]?(\d+\.\d+(?:\.\d+)?)\b""").find(message)
+        return match?.groupValues?.getOrNull(1)
+    }
+
+    internal fun parseIsoUtcMillis(raw: String?): Long? {
+        if (raw.isNullOrBlank()) return null
+        val trimmed = raw.trim()
+        val formats = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ssXXX"
+        )
+        for (pattern in formats) {
+            try {
+                val sdf = SimpleDateFormat(pattern, Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }
+                val parsed = sdf.parse(trimmed)
+                if (parsed != null) return parsed.time
+            } catch (_: Exception) {
+                // try next pattern
+            }
+        }
+        return null
+    }
+
+    internal fun computeGitBlobSha(file: File): String? {
+        if (!file.exists() || !file.isFile) return null
+        return runCatching {
+            val length = file.length()
+            val digest = MessageDigest.getInstance("SHA-1")
+            digest.update("blob $length\u0000".toByteArray(Charsets.UTF_8))
+            val buffer = ByteArray(16 * 1024)
+            FileInputStream(file).use { input ->
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            digest.digest().joinToString("") { b -> "%02x".format(b) }
+        }.getOrNull()
+    }
+
+    fun getInstalledApkGitBlobSha(context: Context): String? {
+        val sourcePath = context.applicationInfo?.sourceDir ?: return null
+        return computeGitBlobSha(File(sourcePath))
+    }
+
+    internal fun evaluateRepoApkUpdate(
+        apkEntry: RepoApkEntry?,
+        commit: RepoApkCommit?,
+        localBlobSha: String?,
+        currentVersion: String = BuildConfig.VERSION_NAME,
+        buildTimestampMs: Long = BuildConfig.BUILD_TIMESTAMP_MS
+    ): GitHubReleaseInfo? {
+        if (apkEntry == null || apkEntry.downloadUrl.isNullOrBlank()) return null
+
+        val remoteSha = apkEntry.blobSha
+        if (!remoteSha.isNullOrBlank() && !localBlobSha.isNullOrBlank() &&
+            remoteSha.equals(localBlobSha, ignoreCase = true)
+        ) {
+            return null
+        }
+
+        val commitMsg = commit?.message?.trim().orEmpty()
+        val commitVersion = parseVersionFromCommitMessage(commitMsg)
+        val commitTimeMs = commit?.commitTimeMs
+
+        val isUpdate = when {
+            commitVersion != null && isNewerVersion(commitVersion, currentVersion) -> true
+            commitVersion != null && isNewerVersion(currentVersion, commitVersion) -> false
+            else -> commitTimeMs != null && commitTimeMs > buildTimestampMs + 5_000L
+        }
+        if (!isUpdate) return null
+
+        val labelDate = commitTimeMs?.let { ms ->
+            SimpleDateFormat("dd.MM HH:mm", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("Europe/Moscow")
+            }.format(Date(ms))
+        }
+        val tagName = when {
+            commitVersion != null -> "v$commitVersion"
+            labelDate != null -> "от $labelDate"
+            else -> "новая сборка"
+        }
+        val notes = commitMsg
+            .lineSequence()
+            .firstOrNull { it.isNotBlank() }
+            ?.take(180)
+            ?: "Доступна обновлённая версия игры."
+
+        return GitHubReleaseInfo(
+            tagName = tagName,
+            releaseTitle = "Обновление $tagName",
+            notes = notes,
+            htmlUrl = commit?.htmlUrl ?: apkEntry.htmlUrl ?: REPO_WEB_URL,
+            apkDownloadUrl = apkEntry.downloadUrl,
+            apkFileName = REPO_APK_FILE_NAME,
+            apkSizeBytes = apkEntry.sizeBytes
+        )
+    }
+
+    suspend fun checkForUpdate(
+        context: Context? = null,
+        currentVersion: String = BuildConfig.VERSION_NAME,
+        buildTimestampMs: Long = BuildConfig.BUILD_TIMESTAMP_MS
+    ): UpdateCheckResult =
         withContext(Dispatchers.IO) {
             try {
+                val repoApkEntry = runCatching { fetchRepoRootApkEntry() }.getOrNull()
                 val release = fetchLatestReleaseObject() ?: fetchLatestTagFallback()
-                if (release == null) {
-                    return@withContext UpdateCheckResult.UpToDate(currentVersion)
+
+                if (release != null && isNewerVersion(release.tagName, currentVersion)) {
+                    val enriched = if (release.apkDownloadUrl.isNullOrBlank() && repoApkEntry?.downloadUrl != null) {
+                        release.copy(
+                            apkDownloadUrl = repoApkEntry.downloadUrl,
+                            apkFileName = REPO_APK_FILE_NAME,
+                            apkSizeBytes = repoApkEntry.sizeBytes
+                        )
+                    } else {
+                        release
+                    }
+                    return@withContext UpdateCheckResult.UpdateAvailable(enriched)
                 }
-                if (isNewerVersion(release.tagName, currentVersion)) {
-                    UpdateCheckResult.UpdateAvailable(release)
-                } else {
-                    UpdateCheckResult.UpToDate(currentVersion)
+
+                if (repoApkEntry != null) {
+                    val commit = runCatching { fetchRepoApkLatestCommit() }.getOrNull()
+                    val localBlobSha = context?.let(::getInstalledApkGitBlobSha)
+                    val repoUpdate = evaluateRepoApkUpdate(
+                        apkEntry = repoApkEntry,
+                        commit = commit,
+                        localBlobSha = localBlobSha,
+                        currentVersion = currentVersion,
+                        buildTimestampMs = buildTimestampMs
+                    )
+                    if (repoUpdate != null) {
+                        return@withContext UpdateCheckResult.UpdateAvailable(repoUpdate)
+                    }
                 }
+
+                UpdateCheckResult.UpToDate(currentVersion)
             } catch (e: Exception) {
                 UpdateCheckResult.Error(
-                    e.localizedMessage ?: "Не удалось подключиться к GitHub"
+                    e.localizedMessage ?: "Не удалось проверить обновления"
                 )
             }
         }
@@ -99,7 +254,7 @@ object GitHubUpdateChecker {
                     arr?.firstOrNull() as? Map<String, Any?>
                 } else null
             }
-            else -> throw IllegalStateException("Код ответа GitHub: ${latestResp.first}")
+            else -> throw IllegalStateException("Код ответа сервера: ${latestResp.first}")
         }
         if (obj == null) return null
 
@@ -121,7 +276,7 @@ object GitHubUpdateChecker {
             }
         }
         val preferredApk = apkAssets.firstOrNull { (fileName, _, _) ->
-            fileName.contains("debug", ignoreCase = true) || fileName.equals("app-debug.apk", ignoreCase = true)
+            fileName.contains("debug", ignoreCase = true) || fileName.equals(REPO_APK_FILE_NAME, ignoreCase = true)
         } ?: apkAssets.firstOrNull()
 
         return GitHubReleaseInfo(
@@ -146,18 +301,70 @@ object GitHubUpdateChecker {
         return GitHubReleaseInfo(
             tagName = tagName,
             releaseTitle = "Версия $tagName",
-            notes = "Доступен новый тег в репозитории $REPO_OWNER/$REPO_NAME.",
+            notes = "Доступна новая версия игры.",
             htmlUrl = "$REPO_RELEASES_WEB_URL/tag/$tagName",
             apkDownloadUrl = null
+        )
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun fetchRepoRootApkEntry(): RepoApkEntry? {
+        val resp = httpGet(ROOT_CONTENTS_API)
+        if (resp.first != 200) return null
+        val arr = SimpleJson.parseAny(resp.second) as? List<*> ?: return null
+        val entry = arr.mapNotNull { it as? Map<String, Any?> }.firstOrNull { item ->
+            val name = (item["name"] as? String).orEmpty()
+            val path = (item["path"] as? String).orEmpty()
+            name.equals(REPO_APK_FILE_NAME, ignoreCase = true) ||
+                path.equals(REPO_APK_FILE_NAME, ignoreCase = true)
+        } ?: return null
+
+        val sha = (entry["sha"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+        val size = (entry["size"] as? Number)?.toLong()
+        val downloadUrl = (entry["download_url"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+            ?: "https://raw.githubusercontent.com/$REPO_OWNER/$REPO_NAME/HEAD/$REPO_APK_FILE_NAME"
+        val htmlUrl = (entry["html_url"] as? String)?.trim()?.takeIf { it.isNotEmpty() }
+
+        return RepoApkEntry(
+            blobSha = sha,
+            sizeBytes = size,
+            downloadUrl = downloadUrl,
+            htmlUrl = htmlUrl
+        )
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun fetchRepoApkLatestCommit(): RepoApkCommit? {
+        val resp = httpGet(APK_COMMITS_API)
+        if (resp.first != 200) return null
+        val arr = SimpleJson.parseAny(resp.second) as? List<*> ?: return null
+        val first = arr.firstOrNull() as? Map<String, Any?> ?: return null
+        val commitObj = first["commit"] as? Map<String, Any?>
+        val message = (commitObj?.get("message") as? String).orEmpty()
+        val committer = commitObj?.get("committer") as? Map<String, Any?>
+        val author = commitObj?.get("author") as? Map<String, Any?>
+        val dateStr = (committer?.get("date") as? String) ?: (author?.get("date") as? String)
+        val commitTimeMs = parseIsoUtcMillis(dateStr)
+        val sha = (first["sha"] as? String)?.trim()
+        val htmlUrl = (first["html_url"] as? String)?.trim()
+        return RepoApkCommit(
+            commitSha = sha,
+            message = message,
+            commitTimeMs = commitTimeMs,
+            htmlUrl = htmlUrl
         )
     }
 
     private fun httpGet(urlString: String): Pair<Int, String> {
         val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
+            useCaches = false
+            defaultUseCaches = false
             connectTimeout = 10_000
             readTimeout = 10_000
             setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("Cache-Control", "no-cache, no-store")
+            setRequestProperty("Pragma", "no-cache")
             setRequestProperty("User-Agent", "NeuroChallenge-Android/${BuildConfig.VERSION_NAME}")
         }
         return try {

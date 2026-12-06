@@ -1,5 +1,10 @@
 package com.example.ui.games
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +42,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -173,6 +179,7 @@ fun PipesGameScreen(
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateLoopsLevel(level) }
     var masks by remember(puzzle) { mutableStateOf(puzzle.masks) }
+    var tapRotations by remember(puzzle) { mutableStateOf(List(puzzle.masks.size) { 0 }) }
     var moves by remember(puzzle) { mutableIntStateOf(0) }
     var score by remember(puzzle) { mutableIntStateOf(0) }
     var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
@@ -271,13 +278,23 @@ fun PipesGameScreen(
                             ) {
                                 for (c in 0 until n) {
                                     val idx = r * n + c
+                                    val baseMask = puzzle.masks[idx]
                                     val m = masks[idx]
                                     val cellMatched = isCellFullyMatched(n, masks, r, c)
-                                    val lineColor = when {
-                                        won -> Color(0xFF10B981)
-                                        cellMatched && m != 0 -> accent
-                                        else -> Color(0xFF64748B)
-                                    }
+                                    val lineColor by animateColorAsState(
+                                        targetValue = when {
+                                            won -> Color(0xFF10B981)
+                                            cellMatched && m != 0 -> accent
+                                            else -> Color(0xFF64748B)
+                                        },
+                                        animationSpec = tween(220),
+                                        label = "pipe_color"
+                                    )
+                                    val visualRotation by animateFloatAsState(
+                                        targetValue = tapRotations[idx] * 90f,
+                                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                                        label = "pipe_rotation"
+                                    )
 
                                     Box(
                                         modifier = Modifier
@@ -292,6 +309,9 @@ fun PipesGameScreen(
                                                 val next = masks.toMutableList()
                                                 next[idx] = rotateLoopMask(m)
                                                 masks = next
+                                                val nextRots = tapRotations.toMutableList()
+                                                nextRots[idx] = nextRots[idx] + 1
+                                                tapRotations = nextRots
                                                 moves++
                                                 val (mp, tp) = evaluateLoopConnections(n, next)
                                                 if (tp > 0 && mp == tp) {
@@ -312,60 +332,62 @@ fun PipesGameScreen(
                                             .testTag("loops_cell_$idx"),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        if (m != 0) {
+                                        if (baseMask != 0) {
                                             Canvas(modifier = Modifier.fillMaxSize()) {
                                                 val w = size.width
                                                 val h = size.height
                                                 val cx = w / 2f
                                                 val cy = h / 2f
                                                 val strokeW = minOf(w, h) * 0.22f
-                                                val bitCount = Integer.bitCount(m)
+                                                val bitCount = Integer.bitCount(baseMask)
 
-                                                when {
-                                                    // Single cap (end-loop teardrop node)
-                                                    bitCount == 1 -> {
-                                                        val target = when (m) {
-                                                            1 -> Offset(cx, 0f)
-                                                            2 -> Offset(w, cy)
-                                                            4 -> Offset(cx, h)
-                                                            else -> Offset(0f, cy)
+                                                rotate(degrees = visualRotation, pivot = Offset(cx, cy)) {
+                                                    when {
+                                                        // Single cap (end-loop teardrop node)
+                                                        bitCount == 1 -> {
+                                                            val target = when (baseMask) {
+                                                                1 -> Offset(cx, 0f)
+                                                                2 -> Offset(w, cy)
+                                                                4 -> Offset(cx, h)
+                                                                else -> Offset(0f, cy)
+                                                            }
+                                                            drawLine(lineColor, Offset(cx, cy), target, strokeW, StrokeCap.Round)
+                                                            drawCircle(lineColor, radius = minOf(w, h) * 0.22f, center = Offset(cx, cy))
+                                                            drawCircle(Color(0xFF0B1021), radius = minOf(w, h) * 0.09f, center = Offset(cx, cy))
                                                         }
-                                                        drawLine(lineColor, Offset(cx, cy), target, strokeW, StrokeCap.Round)
-                                                        drawCircle(lineColor, radius = minOf(w, h) * 0.22f, center = Offset(cx, cy))
-                                                        drawCircle(Color(0xFF0B1021), radius = minOf(w, h) * 0.09f, center = Offset(cx, cy))
-                                                    }
-                                                    // Straight line
-                                                    m == 5 -> {
-                                                        drawLine(lineColor, Offset(cx, 0f), Offset(cx, h), strokeW, StrokeCap.Butt)
-                                                    }
-                                                    m == 10 -> {
-                                                        drawLine(lineColor, Offset(0f, cy), Offset(w, cy), strokeW, StrokeCap.Butt)
-                                                    }
-                                                    // Smooth curved 90° arcs (Infinity Loop corners)
-                                                    bitCount == 2 -> {
-                                                        val (topLeftOffset, startAngle) = when (m) {
-                                                            3 -> Offset(cx, -cy) to 90f     // Up + Right
-                                                            6 -> Offset(cx, cy) to 180f     // Right + Down
-                                                            12 -> Offset(-cx, cy) to 270f   // Down + Left
-                                                            else -> Offset(-cx, -cy) to 0f  // Left + Up (9)
+                                                        // Straight line
+                                                        baseMask == 5 -> {
+                                                            drawLine(lineColor, Offset(cx, 0f), Offset(cx, h), strokeW, StrokeCap.Butt)
                                                         }
-                                                        drawArc(
-                                                            color = lineColor,
-                                                            startAngle = startAngle,
-                                                            sweepAngle = 90f,
-                                                            useCenter = false,
-                                                            topLeft = topLeftOffset,
-                                                            size = Size(w, h),
-                                                            style = Stroke(width = strokeW, cap = StrokeCap.Butt)
-                                                        )
-                                                    }
-                                                    // T-junction or Cross
-                                                    else -> {
-                                                        if ((m and 1) != 0) drawLine(lineColor, Offset(cx, cy), Offset(cx, 0f), strokeW, StrokeCap.Butt)
-                                                        if ((m and 2) != 0) drawLine(lineColor, Offset(cx, cy), Offset(w, cy), strokeW, StrokeCap.Butt)
-                                                        if ((m and 4) != 0) drawLine(lineColor, Offset(cx, cy), Offset(cx, h), strokeW, StrokeCap.Butt)
-                                                        if ((m and 8) != 0) drawLine(lineColor, Offset(cx, cy), Offset(0f, cy), strokeW, StrokeCap.Butt)
-                                                        drawCircle(lineColor, radius = strokeW * 0.52f, center = Offset(cx, cy))
+                                                        baseMask == 10 -> {
+                                                            drawLine(lineColor, Offset(0f, cy), Offset(w, cy), strokeW, StrokeCap.Butt)
+                                                        }
+                                                        // Smooth curved 90° arcs (Infinity Loop corners)
+                                                        bitCount == 2 -> {
+                                                            val (topLeftOffset, startAngle) = when (baseMask) {
+                                                                3 -> Offset(cx, -cy) to 90f     // Up + Right
+                                                                6 -> Offset(cx, cy) to 180f     // Right + Down
+                                                                12 -> Offset(-cx, cy) to 270f   // Down + Left
+                                                                else -> Offset(-cx, -cy) to 0f  // Left + Up (9)
+                                                            }
+                                                            drawArc(
+                                                                color = lineColor,
+                                                                startAngle = startAngle,
+                                                                sweepAngle = 90f,
+                                                                useCenter = false,
+                                                                topLeft = topLeftOffset,
+                                                                size = Size(w, h),
+                                                                style = Stroke(width = strokeW, cap = StrokeCap.Butt)
+                                                            )
+                                                        }
+                                                        // T-junction or Cross
+                                                        else -> {
+                                                            if ((baseMask and 1) != 0) drawLine(lineColor, Offset(cx, cy), Offset(cx, 0f), strokeW, StrokeCap.Butt)
+                                                            if ((baseMask and 2) != 0) drawLine(lineColor, Offset(cx, cy), Offset(w, cy), strokeW, StrokeCap.Butt)
+                                                            if ((baseMask and 4) != 0) drawLine(lineColor, Offset(cx, cy), Offset(cx, h), strokeW, StrokeCap.Butt)
+                                                            if ((baseMask and 8) != 0) drawLine(lineColor, Offset(cx, cy), Offset(0f, cy), strokeW, StrokeCap.Butt)
+                                                            drawCircle(lineColor, radius = strokeW * 0.52f, center = Offset(cx, cy))
+                                                        }
                                                     }
                                                 }
                                             }

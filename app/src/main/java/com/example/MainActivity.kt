@@ -4,6 +4,15 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -188,6 +198,10 @@ fun NeuroChallengeApp() {
     val hubState by mainViewModel.hubState.collectAsStateWithLifecycle()
     val updateState by mainViewModel.updateState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(context) {
+        mainViewModel.checkForUpdatesSilentlyOnLaunch(context)
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -277,9 +291,46 @@ fun NeuroChallengeApp() {
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    val topRoutes = remember { TOP_DESTINATIONS.map { it.route }.toSet() }
                     NavHost(
                         navController = navController,
-                        startDestination = Routes.HUB
+                        startDestination = Routes.HUB,
+                        enterTransition = {
+                            val isTabSwitch = initialState.destination.route in topRoutes &&
+                                targetState.destination.route in topRoutes
+                            if (isTabSwitch) {
+                                fadeIn(animationSpec = tween(210, easing = FastOutSlowInEasing))
+                            } else {
+                                slideInHorizontally(
+                                    initialOffsetX = { (it * 0.18f).toInt() },
+                                    animationSpec = tween(250, easing = FastOutSlowInEasing)
+                                ) + fadeIn(animationSpec = tween(220))
+                            }
+                        },
+                        exitTransition = {
+                            val isTabSwitch = initialState.destination.route in topRoutes &&
+                                targetState.destination.route in topRoutes
+                            if (isTabSwitch) {
+                                fadeOut(animationSpec = tween(160))
+                            } else {
+                                slideOutHorizontally(
+                                    targetOffsetX = { -(it * 0.1f).toInt() },
+                                    animationSpec = tween(220, easing = FastOutSlowInEasing)
+                                ) + fadeOut(animationSpec = tween(180))
+                            }
+                        },
+                        popEnterTransition = {
+                            slideInHorizontally(
+                                initialOffsetX = { -(it * 0.12f).toInt() },
+                                animationSpec = tween(240, easing = FastOutSlowInEasing)
+                            ) + fadeIn(animationSpec = tween(210))
+                        },
+                        popExitTransition = {
+                            slideOutHorizontally(
+                                targetOffsetX = { (it * 0.18f).toInt() },
+                                animationSpec = tween(220, easing = FastOutSlowInEasing)
+                            ) + fadeOut(animationSpec = tween(180))
+                        }
                     ) {
                         composable(Routes.HUB) {
                             HubScreen(
@@ -310,7 +361,7 @@ fun NeuroChallengeApp() {
                             SettingsScreen(
                                 hubState = hubState,
                                 updateState = updateState,
-                                onCheckUpdates = { mainViewModel.checkForUpdatesManually() },
+                                onCheckUpdates = { mainViewModel.checkForUpdatesManually(context) },
                                 onDownloadAndInstall = { release ->
                                     mainViewModel.downloadAndInstallUpdate(context, release)
                                 },
@@ -369,54 +420,63 @@ fun NeuroChallengeApp() {
                             }
                             val onBack: () -> Unit = { navController.popBackStack() }
 
-                            if (!tutorialAccepted) {
-                                GameTutorialGateScreen(
-                                    game = game,
-                                    level = level,
-                                    onStartGame = {
-                                        appPrefs.markTutorialSeen(game.id)
-                                        tutorialAccepted = true
-                                    },
-                                    onBack = onBack
-                                )
-                            } else {
-                                when (game) {
-                                    GameType.SUDOKU -> SudokuGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.WORD_CONNECT -> WordConnectGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.LOGIC_SCALES -> LogicScalesGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.SHIKAKU -> ShikakuGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.NUMBER_SEQUENCE -> NumberSequenceGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.CIRCUIT_LINK -> CircuitLinkGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.CONNECT_DOTS -> ConnectDotsGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.BLOCK_ESCAPE -> BlockEscapeGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.MOLECULES -> MoleculesGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.PIPES -> PipesGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.ARROWS -> ArrowsGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.TANGRAM -> TangramGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.MATCH_THREE -> MatchThreeGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.MAHJONG -> MahjongGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.ODD_ONE_OUT -> OddOneOutGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.COUNT_TARGETS -> CountTargetsGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.SYMBOL_HUNTER -> SymbolHunterGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.SHADOW_MATCH -> ShadowMatchGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.PAIR_MATCH -> PairMatchGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.MEMORY_TRAIL -> MemoryTrailGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.SEQUENCE_MEMORY -> SequenceMemoryGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.NUMBER_FLASH -> NumberFlashGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.GRID_MEMORY -> GridMemoryGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.MISSING_ITEM -> MissingItemGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.SPEED_MATH -> SpeedMathGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.BLOCK_FIT -> BlockFitGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.STROOP_SPRINT -> StroopSprintGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.BOUNCING_BALLS -> BouncingBallsGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.QUICK_COMPARE -> QuickCompareGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.FAST_SORT -> FastSortGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.ANTIX -> AntixGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.ROPE_UNTANGLE -> RopeUntangleGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.AGILITY_CATCH -> AgilityCatchGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.MAZE_RUNNER -> MazeRunnerGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.REFLEX_SIGNAL -> ReflexSignalGameScreen(level, onBack, onNextLevel, onResult)
-                                    GameType.ORBIT_TAP -> OrbitTapGameScreen(level, onBack, onNextLevel, onResult)
+                            AnimatedContent(
+                                targetState = tutorialAccepted,
+                                transitionSpec = {
+                                    (fadeIn(tween(240)) + scaleIn(initialScale = 0.96f, animationSpec = tween(240))) togetherWith
+                                        fadeOut(tween(180))
+                                },
+                                label = "tutorial_to_game"
+                            ) { started ->
+                                if (!started) {
+                                    GameTutorialGateScreen(
+                                        game = game,
+                                        level = level,
+                                        onStartGame = {
+                                            appPrefs.markTutorialSeen(game.id)
+                                            tutorialAccepted = true
+                                        },
+                                        onBack = onBack
+                                    )
+                                } else {
+                                    when (game) {
+                                        GameType.SUDOKU -> SudokuGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.WORD_CONNECT -> WordConnectGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.LOGIC_SCALES -> LogicScalesGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.SHIKAKU -> ShikakuGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.NUMBER_SEQUENCE -> NumberSequenceGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.CIRCUIT_LINK -> CircuitLinkGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.CONNECT_DOTS -> ConnectDotsGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.BLOCK_ESCAPE -> BlockEscapeGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.MOLECULES -> MoleculesGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.PIPES -> PipesGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.ARROWS -> ArrowsGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.TANGRAM -> TangramGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.MATCH_THREE -> MatchThreeGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.MAHJONG -> MahjongGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.ODD_ONE_OUT -> OddOneOutGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.COUNT_TARGETS -> CountTargetsGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.SYMBOL_HUNTER -> SymbolHunterGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.SHADOW_MATCH -> ShadowMatchGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.PAIR_MATCH -> PairMatchGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.MEMORY_TRAIL -> MemoryTrailGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.SEQUENCE_MEMORY -> SequenceMemoryGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.NUMBER_FLASH -> NumberFlashGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.GRID_MEMORY -> GridMemoryGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.MISSING_ITEM -> MissingItemGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.SPEED_MATH -> SpeedMathGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.BLOCK_FIT -> BlockFitGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.STROOP_SPRINT -> StroopSprintGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.BOUNCING_BALLS -> BouncingBallsGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.QUICK_COMPARE -> QuickCompareGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.FAST_SORT -> FastSortGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.ANTIX -> AntixGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.ROPE_UNTANGLE -> RopeUntangleGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.AGILITY_CATCH -> AgilityCatchGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.MAZE_RUNNER -> MazeRunnerGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.REFLEX_SIGNAL -> ReflexSignalGameScreen(level, onBack, onNextLevel, onResult)
+                                        GameType.ORBIT_TAP -> OrbitTapGameScreen(level, onBack, onNextLevel, onResult)
+                                    }
                                 }
                             }
                         }

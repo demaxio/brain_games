@@ -1,5 +1,9 @@
 package com.example.ui.games
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -384,10 +389,30 @@ fun BlockEscapeGameScreen(
                             val blockColor = ESCAPE_PALETTE[block.id % ESCAPE_PALETTE.size]
                             val isSelected = block.id == selectedId
 
+                            val animX by animateDpAsState(
+                                targetValue = cellDim * block.c,
+                                animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium),
+                                label = "escape_block_x"
+                            )
+                            val animY by animateDpAsState(
+                                targetValue = cellDim * block.r,
+                                animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMedium),
+                                label = "escape_block_y"
+                            )
+                            val selScale by animateFloatAsState(
+                                targetValue = if (isSelected) 1.03f else 1f,
+                                animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                label = "escape_block_scale"
+                            )
+
                             Box(
                                 modifier = Modifier
-                                    .offset(x = cellDim * block.c, y = cellDim * block.r)
+                                    .offset(x = animX, y = animY)
                                     .size(w, h)
+                                    .graphicsLayer {
+                                        scaleX = selScale
+                                        scaleY = selScale
+                                    }
                                     .padding(3.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(blockColor)

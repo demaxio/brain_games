@@ -85,9 +85,9 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
     val updateState: StateFlow<AppUpdateUiState> = _updateState.asStateFlow()
     private val moscowClockMillis = MutableStateFlow(System.currentTimeMillis())
     private var downloadJob: Job? = null
+    private var hasCheckedOnLaunch = false
 
     init {
-        checkForUpdatesSilentlyOnLaunch()
         watchMoscowMondayReset()
     }
 
@@ -148,9 +148,12 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
         )
     )
 
-    private fun checkForUpdatesSilentlyOnLaunch() {
+    fun checkForUpdatesSilentlyOnLaunch(context: Context) {
+        if (hasCheckedOnLaunch) return
+        hasCheckedOnLaunch = true
+        val appContext = context.applicationContext
         viewModelScope.launch {
-            val result = GitHubUpdateChecker.checkForUpdate()
+            val result = GitHubUpdateChecker.checkForUpdate(context = appContext)
             if (result is UpdateCheckResult.UpdateAvailable) {
                 _updateState.update {
                     it.copy(
@@ -162,11 +165,12 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
         }
     }
 
-    fun checkForUpdatesManually() {
+    fun checkForUpdatesManually(context: Context) {
         if (_updateState.value.isChecking) return
+        val appContext = context.applicationContext
         viewModelScope.launch {
             _updateState.update { it.copy(isChecking = true) }
-            val result = GitHubUpdateChecker.checkForUpdate()
+            val result = GitHubUpdateChecker.checkForUpdate(context = appContext)
             _updateState.update {
                 it.copy(
                     isChecking = false,

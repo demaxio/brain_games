@@ -1,5 +1,9 @@
 package com.example.ui.games
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -290,14 +295,33 @@ fun MahjongGameScreen(
                             val isHinted = hintPair?.let { it.first == tile.uid || it.second == tile.uid } == true
                             val sym = MAHJONG_SYMBOLS[tile.symbolId % MAHJONG_SYMBOLS.size]
 
+                            val liftY by animateDpAsState(
+                                targetValue = if (isSelected) (-4).dp else 0.dp,
+                                animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
+                                label = "mahjong_lift"
+                            )
+                            val tileScale by animateFloatAsState(
+                                targetValue = when {
+                                    isSelected -> 1.07f
+                                    isHinted -> 1.04f
+                                    else -> 1f
+                                },
+                                animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMedium),
+                                label = "mahjong_scale"
+                            )
+
                             val offsetX = tileW * (tile.x / 2f) - (tile.z * 3).dp
-                            val offsetY = tileH * (tile.y / 2f) - (tile.z * 4).dp
+                            val offsetY = tileH * (tile.y / 2f) - (tile.z * 4).dp + liftY
 
                             Box(
                                 modifier = Modifier
                                     .offset(x = offsetX, y = offsetY)
-                                    .zIndex(tile.z * 10f + tile.y * 0.1f)
+                                    .zIndex(tile.z * 10f + tile.y * 0.1f + if (isSelected) 50f else 0f)
                                     .size(tileW - 2.dp, tileH - 2.dp)
+                                    .graphicsLayer {
+                                        scaleX = tileScale
+                                        scaleY = tileScale
+                                    }
                                     .shadow((3 + tile.z * 2).dp, RoundedCornerShape(10.dp))
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(

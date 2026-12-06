@@ -1,5 +1,12 @@
 package com.example.ui.games
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,7 +42,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -57,6 +66,43 @@ private data class ArrowsPuzzle(
     val size: Int,
     val arrows: Map<Pair<Int, Int>, ArrowTile>
 )
+
+private fun dirColorFor(dir: Int): Color = when (dir) {
+    0 -> Color(0xFF06B6D4)
+    1 -> Color(0xFF10B981)
+    2 -> Color(0xFFF59E0B)
+    else -> Color(0xFF6366F1)
+}
+
+private fun DrawScope.drawCrispArrow(dir: Int, color: Color) {
+    val w = size.width
+    val h = size.height
+    val cx = w / 2f
+    val cy = h / 2f
+    val u = minOf(w, h)
+
+    // Symmetrical closed arrow polygon pointing Up (dir == 0), rotated around center
+    val halfHeadW = u * 0.31f
+    val halfShaftW = u * 0.105f
+    val tipY = cy - u * 0.36f
+    val neckY = cy - u * 0.04f
+    val tailY = cy + u * 0.36f
+
+    val arrowPath = Path().apply {
+        moveTo(cx, tipY)
+        lineTo(cx + halfHeadW, neckY)
+        lineTo(cx + halfShaftW, neckY)
+        lineTo(cx + halfShaftW, tailY)
+        lineTo(cx - halfShaftW, tailY)
+        lineTo(cx - halfShaftW, neckY)
+        lineTo(cx - halfHeadW, neckY)
+        close()
+    }
+
+    rotate(degrees = dir * 90f, pivot = Offset(cx, cy)) {
+        drawPath(arrowPath, color = color)
+    }
+}
 
 private fun rayIsClear(
     r: Int,
@@ -96,8 +142,6 @@ private fun generateArrowsPuzzle(level: Int): ArrowsPuzzle {
     }
 
     val rng = Random(level * 5381 + size * 97)
-    // Reverse construction: each placed arrow must have a clear exit past all previously placed arrows.
-    // Removing them in reverse placement order is therefore 100% guaranteed deadlock-free.
     val placed = linkedMapOf<Pair<Int, Int>, ArrowTile>()
     val allCells = buildList {
         for (r in 0 until size) for (c in 0 until size) add(r to c)
@@ -114,7 +158,6 @@ private fun generateArrowsPuzzle(level: Int): ArrowsPuzzle {
         val validDirs = (0..3).filter { d ->
             rayIsClear(candidate.first, candidate.second, d, size, placed.keys)
         }
-        // Prefer directions that point inward toward other cells to create interesting interlocking dependencies
         val chosenDir = validDirs.maxByOrNull { d ->
             val (dr, dc) = when (d) {
                 0 -> -1 to 0
@@ -135,6 +178,44 @@ private fun generateArrowsPuzzle(level: Int): ArrowsPuzzle {
 }
 
 @Composable
+private fun FlyingOutArrowOverlay(
+    arrow: ArrowTile,
+    onDone: () -> Unit
+) {
+    val progress = remember(arrow) { Animatable(0f) }
+    LaunchedEffect(arrow) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 220, easing = FastOutLinearInEasing)
+        )
+        onDone()
+    }
+    val (dr, dc) = when (arrow.dir) {
+        0 -> -1f to 0f
+        1 -> 0f to 1f
+        2 -> 1f to 0f
+        else -> 0f to -1f
+    }
+    val dirColor = dirColorFor(arrow.dir)
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(6.dp)
+            .graphicsLayer {
+                val p = progress.value
+                translationX = dc * size.width * 1.45f * p
+                translationY = dr * size.height * 1.45f * p
+                alpha = (1f - p * 0.9f).coerceIn(0f, 1f)
+                val s = 1f + p * 0.12f
+                scaleX = s
+                scaleY = s
+            }
+    ) {
+        drawCrispArrow(arrow.dir, dirColor)
+    }
+}
+
+@Composable
 fun ArrowsGameScreen(
     level: Int,
     onBack: () -> Unit,
@@ -147,7 +228,9 @@ fun ArrowsGameScreen(
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateArrowsPuzzle(level) }
     var remaining by remember(puzzle) { mutableStateOf(puzzle.arrows) }
+    var flyingOut by remember(puzzle) { mutableStateOf<Map<Pair<Int, Int>, ArrowTile>>(emptyMap()) }
     var blockedCell by remember(puzzle) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var blockedSeq by remember(puzzle) { mutableIntStateOf(0) }
     var mistakes by remember(puzzle) { mutableIntStateOf(0) }
     var moves by remember(puzzle) { mutableIntStateOf(0) }
     var score by remember(puzzle) { mutableIntStateOf(0) }
@@ -162,9 +245,9 @@ fun ArrowsGameScreen(
         }
     }
 
-    LaunchedEffect(blockedCell) {
+    LaunchedEffect(blockedCell, blockedSeq) {
         if (blockedCell != null) {
-            delay(320L)
+            delay(340L)
             blockedCell = null
         }
     }
@@ -252,20 +335,34 @@ fun ArrowsGameScreen(
                                 for (c in 0 until n) {
                                     val pos = r to c
                                     val arrow = remaining[pos]
+                                    val departingArrow = flyingOut[pos]
                                     val isBlockedFlash = blockedCell == pos
+                                    val dirColor = if (arrow != null) dirColorFor(arrow.dir) else Color.Transparent
 
-                                    val dirColor = when (arrow?.dir) {
-                                        0 -> Color(0xFF06B6D4)
-                                        1 -> Color(0xFF10B981)
-                                        2 -> Color(0xFFF59E0B)
-                                        3 -> Color(0xFF6366F1)
-                                        else -> Color.Transparent
+                                    val shakeOffset = remember(puzzle, pos) { Animatable(0f) }
+                                    LaunchedEffect(isBlockedFlash, blockedSeq) {
+                                        if (isBlockedFlash) {
+                                            for (x in listOf(-9f, 9f, -6f, 6f, -3f, 0f)) {
+                                                shakeOffset.animateTo(x, tween(42, easing = FastOutSlowInEasing))
+                                            }
+                                        }
                                     }
+
+                                    val tileScale by animateFloatAsState(
+                                        targetValue = if (isBlockedFlash) 0.92f else 1f,
+                                        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                        label = "arrow_tile_scale"
+                                    )
 
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxSize()
+                                            .graphicsLayer {
+                                                translationX = shakeOffset.value
+                                                scaleX = tileScale
+                                                scaleY = tileScale
+                                            }
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(
                                                 when {
@@ -289,6 +386,7 @@ fun ArrowsGameScreen(
                                                         val next = remaining.toMutableMap()
                                                         next.remove(pos)
                                                         remaining = next
+                                                        flyingOut = flyingOut + (pos to arrow)
                                                         moves++
                                                         score += 40 + level * 2
                                                         if (next.isEmpty()) {
@@ -307,6 +405,7 @@ fun ArrowsGameScreen(
                                                         }
                                                     } else {
                                                         blockedCell = pos
+                                                        blockedSeq++
                                                         mistakes++
                                                     }
                                                 }
@@ -316,48 +415,14 @@ fun ArrowsGameScreen(
                                     ) {
                                         if (arrow != null) {
                                             Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
-                                                val w = size.width
-                                                val h = size.height
-                                                val cx = w / 2f
-                                                val cy = h / 2f
-                                                val stroke = minOf(w, h) * 0.16f
                                                 val tint = if (isBlockedFlash) Color(0xFFEF4444) else dirColor
-
-                                                val (start, tip, wing1, wing2) = when (arrow.dir) {
-                                                    0 -> listOf(
-                                                        Offset(cx, h * 0.82f),
-                                                        Offset(cx, h * 0.18f),
-                                                        Offset(cx - w * 0.25f, h * 0.44f),
-                                                        Offset(cx + w * 0.25f, h * 0.44f)
-                                                    )
-                                                    1 -> listOf(
-                                                        Offset(w * 0.18f, cy),
-                                                        Offset(w * 0.82f, cy),
-                                                        Offset(w * 0.56f, cy - h * 0.25f),
-                                                        Offset(w * 0.56f, cy + h * 0.25f)
-                                                    )
-                                                    2 -> listOf(
-                                                        Offset(cx, h * 0.18f),
-                                                        Offset(cx, h * 0.82f),
-                                                        Offset(cx - w * 0.25f, h * 0.56f),
-                                                        Offset(cx + w * 0.25f, h * 0.56f)
-                                                    )
-                                                    else -> listOf(
-                                                        Offset(w * 0.82f, cy),
-                                                        Offset(w * 0.18f, cy),
-                                                        Offset(w * 0.44f, cy - h * 0.25f),
-                                                        Offset(w * 0.44f, cy + h * 0.25f)
-                                                    )
-                                                }
-                                                drawLine(tint, start, tip, stroke, StrokeCap.Round)
-                                                val head = Path().apply {
-                                                    moveTo(tip.x, tip.y)
-                                                    lineTo(wing1.x, wing1.y)
-                                                    lineTo(wing2.x, wing2.y)
-                                                    close()
-                                                }
-                                                drawPath(head, color = tint)
+                                                drawCrispArrow(arrow.dir, tint)
                                             }
+                                        } else if (departingArrow != null) {
+                                            FlyingOutArrowOverlay(
+                                                arrow = departingArrow,
+                                                onDone = { flyingOut = flyingOut - pos }
+                                            )
                                         }
                                     }
                                 }
