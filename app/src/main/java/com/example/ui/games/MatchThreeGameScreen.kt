@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ChangeHistory
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Hexagon
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
@@ -32,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +55,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -60,10 +64,15 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.theme.NeuroAmber
+import com.example.ui.theme.NeuroCyan
+import com.example.ui.theme.StarGold
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
+
+private const val CRATE_TYPE = -2
 
 private data class GemVisual(
     val color: Color,
@@ -74,7 +83,8 @@ private data class GemPiece(
     val id: Long,
     val type: Int,
     val row: Int,
-    val col: Int
+    val col: Int,
+    val isBomb: Boolean = false
 )
 
 private val GEM_TYPES = listOf(
@@ -86,8 +96,8 @@ private val GEM_TYPES = listOf(
     GemVisual(Color(0xFFEC4899), Icons.Filled.ChangeHistory)
 )
 
-private fun findMatches(board: IntArray, size: Int): Set<Int> {
-    val matched = mutableSetOf<Int>()
+private fun findMatchRuns(board: IntArray, size: Int): List<List<Int>> {
+    val runs = mutableListOf<List<Int>>()
     for (r in 0 until size) {
         var c = 0
         while (c < size) {
@@ -99,7 +109,7 @@ private fun findMatches(board: IntArray, size: Int): Set<Int> {
             var end = c + 1
             while (end < size && board[r * size + end] == v) end++
             if (end - c >= 3) {
-                for (k in c until end) matched.add(r * size + k)
+                runs.add((c until end).map { k -> r * size + k })
             }
             c = end
         }
@@ -115,26 +125,34 @@ private fun findMatches(board: IntArray, size: Int): Set<Int> {
             var end = r + 1
             while (end < size && board[end * size + c] == v) end++
             if (end - r >= 3) {
-                for (k in r until end) matched.add(k * size + c)
+                runs.add((r until end).map { k -> k * size + c })
             }
             r = end
         }
     }
-    return matched
+    return runs
 }
 
-private fun hasAnyValidSwap(board: IntArray, size: Int): Boolean {
+private fun findMatches(board: IntArray, size: Int): Set<Int> {
+    return findMatchRuns(board, size).flatten().toSet()
+}
+
+private fun canSwapCells(board: IntArray, ice: IntArray, idxA: Int, idxB: Int): Boolean {
+    return board[idxA] >= 0 && board[idxB] >= 0 && ice[idxA] < 2 && ice[idxB] < 2
+}
+
+private fun hasAnyValidSwap(board: IntArray, ice: IntArray, size: Int): Boolean {
     for (r in 0 until size) {
         for (c in 0 until size) {
             val idx = r * size + c
-            if (c + 1 < size) {
+            if (c + 1 < size && canSwapCells(board, ice, idx, idx + 1)) {
                 val copy = board.copyOf()
                 val tmp = copy[idx]
                 copy[idx] = copy[idx + 1]
                 copy[idx + 1] = tmp
                 if (findMatches(copy, size).isNotEmpty()) return true
             }
-            if (r + 1 < size) {
+            if (r + 1 < size && canSwapCells(board, ice, idx, idx + size)) {
                 val copy = board.copyOf()
                 val tmp = copy[idx]
                 copy[idx] = copy[idx + size]
@@ -146,23 +164,63 @@ private fun hasAnyValidSwap(board: IntArray, size: Int): Boolean {
     return false
 }
 
-private fun generateMatch3Board(size: Int, numColors: Int, rng: Random): IntArray {
+private fun generateInitialIce(level: Int, size: Int, rng: Random): IntArray {
+    val ice = IntArray(size * size)
+    if (level < 4) return ice
+    val count = when (level) {
+        in 4..10 -> 4
+        in 11..22 -> 6
+        in 23..35 -> 8
+        else -> 10
+    }
+    val candidates = (size until size * size).shuffled(rng)
+    for (idx in candidates.take(count)) {
+        ice[idx] = if (level >= 16 && rng.nextInt(3) == 0) 2 else 1
+    }
+    return ice
+}
+
+private fun generateMatch3Board(size: Int, numColors: Int, level: Int, ice: IntArray, rng: Random): IntArray {
     val board = IntArray(size * size)
+    val cratePositions = if (level >= 10) {
+        val count = when (level) {
+            in 10..20 -> 2
+            in 21..35 -> 3
+            else -> 4
+        }
+        (0 until size * size)
+            .filter { idx ->
+                val r = idx / size
+                val c = idx % size
+                r in 2..(size - 2) && c in 1..(size - 2) && ice[idx] == 0
+            }
+            .shuffled(rng)
+            .take(count)
+            .toSet()
+    } else {
+        emptySet()
+    }
+
     do {
         for (r in 0 until size) {
             for (c in 0 until size) {
-                val forbidden = mutableSetOf<Int>()
-                if (c >= 2 && board[r * size + c - 1] == board[r * size + c - 2]) {
-                    forbidden.add(board[r * size + c - 1])
+                val idx = r * size + c
+                if (idx in cratePositions) {
+                    board[idx] = CRATE_TYPE
+                    continue
                 }
-                if (r >= 2 && board[(r - 1) * size + c] == board[(r - 2) * size + c]) {
+                val forbidden = mutableSetOf<Int>()
+                if (c >= 2 && board[idx - 1] == board[idx - 2] && board[idx - 1] >= 0) {
+                    forbidden.add(board[idx - 1])
+                }
+                if (r >= 2 && board[(r - 1) * size + c] == board[(r - 2) * size + c] && board[(r - 1) * size + c] >= 0) {
                     forbidden.add(board[(r - 1) * size + c])
                 }
                 val allowed = (0 until numColors).filter { it !in forbidden }
-                board[r * size + c] = allowed[rng.nextInt(allowed.size)]
+                board[idx] = allowed[rng.nextInt(allowed.size)]
             }
         }
-    } while (!hasAnyValidSwap(board, size))
+    } while (!hasAnyValidSwap(board, ice, size))
     return board
 }
 
@@ -205,14 +263,17 @@ fun MatchThreeGameScreen(
         else -> 8
     }
     val numColors = if (level <= 20) 5 else 6
-    val maxMoves = (18 + level / 4).coerceAtMost(28)
+    val extraMoves = (if (level >= 4) 3 else 0) + (if (level >= 10) 2 else 0)
+    val maxMoves = (18 + level / 4 + extraMoves).coerceAtMost(32)
     val targetScore = 360 + level * 42
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val rng = remember(level, runKey) { Random(level * 2749 + runKey * 61) }
+    var iceGrid by remember(level, runKey) { mutableStateOf(generateInitialIce(level, gridSize, rng)) }
+    val initialHadIce = remember(level, runKey) { iceGrid.any { it > 0 } }
     var nextPieceId by remember(level, runKey) { mutableLongStateOf(1L) }
     var pieces by remember(level, runKey) {
-        val initial = generateMatch3Board(gridSize, numColors, rng)
+        val initial = generateMatch3Board(gridSize, numColors, level, iceGrid, rng)
         var idGen = 1L
         val list = buildList {
             for (r in 0 until gridSize) {
@@ -237,6 +298,9 @@ fun MatchThreeGameScreen(
     var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
     var feedback by remember(level, runKey) { mutableStateOf("Выберите два соседних кристалла для обмена") }
 
+    val remainingIce = remember(iceGrid) { iceGrid.count { it > 0 } }
+    val remainingCrates = remember(pieces) { pieces.count { it.type == CRATE_TYPE } }
+
     LaunchedEffect(level, runKey, finished, noMovesDialog) {
         while (!finished && !noMovesDialog) {
             delay(250L)
@@ -249,13 +313,11 @@ fun MatchThreeGameScreen(
         isAnimating = true
         val (posA, posB) = swap
 
-        // Animate swap
         pieces = swapPositions(pieces, posA, posB, gridSize)
         delay(210L)
 
         val afterSwapBoard = toBoardArray(pieces, gridSize)
         if (findMatches(afterSwapBoard, gridSize).isEmpty()) {
-            // Invalid move -> bounce back smoothly
             pieces = swapPositions(pieces, posA, posB, gridSize)
             delay(210L)
             feedback = "Нет линии из 3 одинаковых — выберите другой ход"
@@ -264,37 +326,125 @@ fun MatchThreeGameScreen(
             return@LaunchedEffect
         }
 
-        // Resolve cascading matches with animated clearing and falling crystals
         var curPieces = pieces
+        var curIce = iceGrid.copyOf()
         var combo = 1
         var curScore = score
 
         while (true) {
             val grid = toBoardArray(curPieces, gridSize)
-            val matchedIndices = findMatches(grid, gridSize)
-            if (matchedIndices.isEmpty()) break
+            val runs = findMatchRuns(grid, gridSize)
+            if (runs.isEmpty()) break
 
-            val gained = matchedIndices.size * 25 * combo
+            val matchedIndices = runs.flatten().toMutableSet()
+
+            // Create bomb gem on 4+ crystal run if no bomb already consumed there
+            var bombSpawnIdx: Int? = null
+            var bombSpawnType = 0
+            val longRun = runs.firstOrNull { it.size >= 4 }
+            if (longRun != null) {
+                val anchor = if (posB in longRun) posB else if (posA in longRun) posA else longRun[longRun.size / 2]
+                val anchorPiece = curPieces.firstOrNull { it.row * gridSize + it.col == anchor }
+                if (anchorPiece != null && anchorPiece.type >= 0 && !anchorPiece.isBomb) {
+                    bombSpawnIdx = anchor
+                    bombSpawnType = anchorPiece.type
+                }
+            }
+
+            // Detonate any matched bomb gems (3x3 blast)
+            val explodedIndices = mutableSetOf<Int>()
+            val queue = ArrayDeque(matchedIndices)
+            val seenBombs = mutableSetOf<Int>()
+            while (queue.isNotEmpty()) {
+                val idx = queue.removeFirst()
+                val p = curPieces.firstOrNull { it.row * gridSize + it.col == idx }
+                if (p != null && p.isBomb && seenBombs.add(idx)) {
+                    val br = idx / gridSize
+                    val bc = idx % gridSize
+                    for (dr in -1..1) {
+                        for (dc in -1..1) {
+                            val nr = br + dr
+                            val nc = bc + dc
+                            if (nr in 0 until gridSize && nc in 0 until gridSize) {
+                                val nIdx = nr * gridSize + nc
+                                explodedIndices.add(nIdx)
+                                val np = curPieces.firstOrNull { it.row * gridSize + it.col == nIdx }
+                                if (np != null && np.isBomb && nIdx !in seenBombs) {
+                                    queue.addLast(nIdx)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Orthogonal crates adjacent to normal matched cells also smash!
+            val smashedCrates = mutableSetOf<Int>()
+            matchedIndices.forEach { mIdx ->
+                val mr = mIdx / gridSize
+                val mc = mIdx % gridSize
+                listOf(
+                    (mr - 1) to mc,
+                    (mr + 1) to mc,
+                    mr to (mc - 1),
+                    mr to (mc + 1)
+                ).forEach { (nr, nc) ->
+                    if (nr in 0 until gridSize && nc in 0 until gridSize) {
+                        val nIdx = nr * gridSize + nc
+                        if (grid[nIdx] == CRATE_TYPE) smashedCrates.add(nIdx)
+                    }
+                }
+            }
+
+            val allClearedIndices = (matchedIndices + explodedIndices + smashedCrates).toMutableSet()
+            if (bombSpawnIdx != null) {
+                allClearedIndices.remove(bombSpawnIdx)
+            }
+
+            // Melt ice on matched/exploded cells
+            var meltedCount = 0
+            (matchedIndices + explodedIndices).forEach { i ->
+                if (curIce[i] > 0) {
+                    curIce[i] = (curIce[i] - 1).coerceAtLeast(0)
+                    meltedCount++
+                }
+            }
+            iceGrid = curIce.copyOf()
+
+            val gained = allClearedIndices.size * 25 * combo + meltedCount * 40 + smashedCrates.size * 55
             curScore += gained
             score = curScore
-            feedback = if (combo > 1) {
-                "Каскад ×$combo! +$gained очков"
-            } else {
-                "Комбинация! +$gained очков"
+            feedback = when {
+                seenBombs.isNotEmpty() -> "Взрыв бомбы! +$gained"
+                bombSpawnIdx != null -> "Создана бомба 3×3! +$gained"
+                combo > 1 -> "Каскад ×$combo! +$gained очков"
+                meltedCount > 0 -> "Лёд расколот! +$gained"
+                else -> "Комбинация! +$gained очков"
             }
             combo++
 
-            val matchedCoords = matchedIndices.map { (it / gridSize) to (it % gridSize) }.toSet()
-            clearingIds = curPieces.filter { (it.row to it.col) in matchedCoords }.map { it.id }.toSet()
+            val clearedCoords = allClearedIndices.map { (it / gridSize) to (it % gridSize) }.toSet()
+            clearingIds = curPieces.filter { (it.row to it.col) in clearedCoords }.map { it.id }.toSet()
             delay(200L)
             clearingIds = emptySet()
 
-            // Drop existing crystals and spawn new ones above the top edge
+            // Transform bomb spawn cell if applicable
+            val afterBombPieces = if (bombSpawnIdx != null) {
+                val br = bombSpawnIdx / gridSize
+                val bc = bombSpawnIdx % gridSize
+                curPieces.map { p ->
+                    if (p.row == br && p.col == bc) p.copy(type = bombSpawnType, isBomb = true) else p
+                }
+            } else {
+                curPieces
+            }
+
+            // Drop existing crystals/crates and spawn new ones above the top edge
             val spawnState = mutableListOf<GemPiece>()
             val landedState = mutableListOf<GemPiece>()
             for (c in 0 until gridSize) {
-                val survivors = curPieces
-                    .filter { it.col == c && (it.row to it.col) !in matchedCoords }
+                val survivors = afterBombPieces
+                    .filter { it.col == c && (it.row to it.col) !in clearedCoords }
                     .sortedByDescending { it.row }
                 var writeR = gridSize - 1
                 survivors.forEach { gem ->
@@ -312,7 +462,6 @@ fun MatchThreeGameScreen(
                 }
             }
 
-            // First commit spawn coordinates above the board, then animate drop to final coordinates
             pieces = spawnState
             delay(24L)
             curPieces = landedState
@@ -322,8 +471,9 @@ fun MatchThreeGameScreen(
 
         val nextMoves = movesLeft - 1
         movesLeft = nextMoves
+        val iceLeftNow = curIce.count { it > 0 }
 
-        if (curScore >= targetScore) {
+        if (curScore >= targetScore && iceLeftNow == 0) {
             finished = true
             won = true
             if (!resultRecorded) {
@@ -337,6 +487,19 @@ fun MatchThreeGameScreen(
                 }
                 onResult(s, finalScore, elapsedMs)
             }
+        } else if (curScore >= targetScore && iceLeftNow > 0) {
+            feedback = "Очки набраны — осталось разбить лёд: $iceLeftNow"
+            if (nextMoves <= 0) {
+                finished = true
+                won = false
+                if (!resultRecorded) {
+                    resultRecorded = true
+                    onResult(0, curScore, elapsedMs)
+                }
+            } else if (!hasAnyValidSwap(toBoardArray(curPieces, gridSize), curIce, gridSize)) {
+                noMovesDialog = true
+                feedback = "На поле не осталось возможных ходов"
+            }
         } else if (nextMoves <= 0) {
             finished = true
             won = false
@@ -344,7 +507,7 @@ fun MatchThreeGameScreen(
                 resultRecorded = true
                 onResult(0, curScore, elapsedMs)
             }
-        } else if (!hasAnyValidSwap(toBoardArray(curPieces, gridSize), gridSize)) {
+        } else if (!hasAnyValidSwap(toBoardArray(curPieces, gridSize), curIce, gridSize)) {
             noMovesDialog = true
             feedback = "На поле не осталось возможных ходов"
         }
@@ -365,7 +528,11 @@ fun MatchThreeGameScreen(
         level = level,
         elapsedMs = elapsedMs,
         score = score,
-        statusBadge = "Цель: $score/$targetScore • Ходы: $movesLeft",
+        statusBadge = if (initialHadIce) {
+            "Счёт: $score/$targetScore • Лёд: $remainingIce • Ходы: $movesLeft"
+        } else {
+            "Цель: $score/$targetScore • Ходы: $movesLeft"
+        },
         onBack = onBack,
         onRestart = { runKey++ }
     ) { modifier ->
@@ -394,6 +561,37 @@ fun MatchThreeGameScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (initialHadIce || remainingCrates > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+                        ) {
+                            if (initialHadIce) {
+                                Surface(color = NeuroCyan.copy(alpha = 0.16f), shape = RoundedCornerShape(8.dp)) {
+                                    Text(
+                                        "Лёд: $remainingIce",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = NeuroCyan,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                            if (remainingCrates > 0) {
+                                Surface(color = NeuroAmber.copy(alpha = 0.16f), shape = RoundedCornerShape(8.dp)) {
+                                    Text(
+                                        "Ящики: $remainingCrates",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = NeuroAmber,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 BoxWithConstraints(
@@ -418,9 +616,11 @@ fun MatchThreeGameScreen(
                             .padding(boardPadding)
                             .clipToBounds()
                     ) {
-                        // Subtle grid background slots
+                        // Subtle grid background slots + ice layer indicator
                         for (r in 0 until gridSize) {
                             for (c in 0 until gridSize) {
+                                val slotIdx = r * gridSize + c
+                                val iceLevel = iceGrid[slotIdx]
                                 Box(
                                     modifier = Modifier
                                         .offset {
@@ -431,16 +631,32 @@ fun MatchThreeGameScreen(
                                         }
                                         .size(cellSize)
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                                        .background(
+                                            when (iceLevel) {
+                                                2 -> Color(0xFF0EA5E9).copy(alpha = 0.42f)
+                                                1 -> Color(0xFF38BDF8).copy(alpha = 0.24f)
+                                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                            }
+                                        )
+                                        .then(
+                                            if (iceLevel > 0) {
+                                                Modifier.border(
+                                                    width = if (iceLevel == 2) 2.dp else 1.2.dp,
+                                                    color = Color(0xFF7DD3FC),
+                                                    shape = RoundedCornerShape(10.dp)
+                                                )
+                                            } else Modifier
+                                        )
                                 )
                             }
                         }
 
-                        // Animated crystal pieces
+                        // Animated crystal pieces + destructible crates + bombs
                         pieces.forEach { piece ->
                             key(piece.id) {
-                                val gem = GEM_TYPES[piece.type.coerceIn(0, GEM_TYPES.lastIndex)]
                                 val idx = piece.row * gridSize + piece.col
+                                val isCrate = piece.type == CRATE_TYPE
+                                val iceHere = if (idx in iceGrid.indices) iceGrid[idx] else 0
                                 val isSelected = selectedCell == idx && !isAnimating
                                 val isClearing = piece.id in clearingIds
 
@@ -465,53 +681,111 @@ fun MatchThreeGameScreen(
                                     label = "gem_alpha"
                                 )
 
-                                Box(
-                                    modifier = Modifier
-                                        .offset {
-                                            IntOffset(
-                                                x = (animCol * cellStepPx).roundToInt(),
-                                                y = (animRow * cellStepPx).roundToInt()
-                                            )
-                                        }
-                                        .size(cellSize)
-                                        .graphicsLayer {
-                                            scaleX = animScale
-                                            scaleY = animScale
-                                            alpha = animAlpha
-                                        }
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(gem.color.copy(alpha = if (isSelected) 0.36f else 0.16f))
-                                        .border(
-                                            width = if (isSelected) 2.5.dp else 1.dp,
-                                            color = if (isSelected) Color.White else gem.color.copy(alpha = 0.45f),
-                                            shape = RoundedCornerShape(10.dp)
+                                if (isCrate) {
+                                    Box(
+                                        modifier = Modifier
+                                            .offset {
+                                                IntOffset(
+                                                    x = (animCol * cellStepPx).roundToInt(),
+                                                    y = (animRow * cellStepPx).roundToInt()
+                                                )
+                                            }
+                                            .size(cellSize)
+                                            .graphicsLayer {
+                                                scaleX = animScale
+                                                scaleY = animScale
+                                                alpha = animAlpha
+                                            }
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Color(0xFF78350F).copy(alpha = 0.85f))
+                                            .border(2.dp, NeuroAmber.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+                                            .testTag("match3_cell_$idx"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.GridView,
+                                            contentDescription = "Ящик",
+                                            tint = NeuroAmber,
+                                            modifier = Modifier.size((cellSize * 0.56f).coerceIn(16.dp, 26.dp))
                                         )
-                                        .clickable(enabled = !finished && !isAnimating && !noMovesDialog && piece.row >= 0) {
-                                            val prev = selectedCell
-                                            if (prev == null) {
-                                                selectedCell = idx
-                                            } else if (prev == idx) {
-                                                selectedCell = null
-                                            } else {
-                                                val pr = prev / gridSize
-                                                val pc = prev % gridSize
-                                                if (abs(pr - piece.row) + abs(pc - piece.col) == 1) {
-                                                    selectedCell = null
-                                                    pendingSwap = prev to idx
-                                                } else {
+                                    }
+                                } else {
+                                    val gem = GEM_TYPES[piece.type.coerceIn(0, GEM_TYPES.lastIndex)]
+                                    Box(
+                                        modifier = Modifier
+                                            .offset {
+                                                IntOffset(
+                                                    x = (animCol * cellStepPx).roundToInt(),
+                                                    y = (animRow * cellStepPx).roundToInt()
+                                                )
+                                            }
+                                            .size(cellSize)
+                                            .graphicsLayer {
+                                                scaleX = animScale
+                                                scaleY = animScale
+                                                alpha = animAlpha
+                                            }
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(gem.color.copy(alpha = if (isSelected) 0.36f else 0.16f))
+                                            .border(
+                                                width = if (isSelected || piece.isBomb) 2.5.dp else 1.dp,
+                                                color = when {
+                                                    isSelected -> Color.White
+                                                    piece.isBomb -> StarGold
+                                                    iceHere == 2 -> Color(0xFF38BDF8)
+                                                    else -> gem.color.copy(alpha = 0.45f)
+                                                },
+                                                shape = RoundedCornerShape(10.dp)
+                                            )
+                                            .clickable(
+                                                enabled = !finished && !isAnimating && !noMovesDialog && piece.row >= 0 && iceHere < 2
+                                            ) {
+                                                val prev = selectedCell
+                                                if (prev == null) {
                                                     selectedCell = idx
+                                                } else if (prev == idx) {
+                                                    selectedCell = null
+                                                } else {
+                                                    val pr = prev / gridSize
+                                                    val pc = prev % gridSize
+                                                    if (abs(pr - piece.row) + abs(pc - piece.col) == 1 && iceGrid[prev] < 2) {
+                                                        selectedCell = null
+                                                        pendingSwap = prev to idx
+                                                    } else {
+                                                        selectedCell = idx
+                                                    }
                                                 }
                                             }
+                                            .testTag("match3_cell_$idx"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = gem.icon,
+                                            contentDescription = null,
+                                            tint = gem.color,
+                                            modifier = Modifier.size((cellSize * 0.56f).coerceIn(16.dp, 26.dp))
+                                        )
+                                        if (piece.isBomb) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(3.dp)
+                                                    .size(8.dp)
+                                                    .clip(CircleShape)
+                                                    .background(StarGold)
+                                            )
                                         }
-                                        .testTag("match3_cell_$idx"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = gem.icon,
-                                        contentDescription = null,
-                                        tint = gem.color,
-                                        modifier = Modifier.size((cellSize * 0.56f).coerceIn(16.dp, 26.dp))
-                                    )
+                                        if (iceHere == 2) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.BottomEnd)
+                                                    .padding(3.dp)
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFF7DD3FC))
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -519,7 +793,11 @@ fun MatchThreeGameScreen(
                 }
 
                 AutoResizeText(
-                    text = "Осталось ходов: $movesLeft • Цель: $targetScore",
+                    text = if (initialHadIce) {
+                        "Осталось ходов: $movesLeft • Цель: $targetScore • Расколите весь лёд!"
+                    } else {
+                        "Осталось ходов: $movesLeft • Цель: $targetScore • 4 в ряд = Бомба 3×3"
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -583,3 +861,4 @@ fun MatchThreeGameScreen(
         }
     }
 }
+

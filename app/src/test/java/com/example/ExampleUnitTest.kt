@@ -1,6 +1,8 @@
 package com.example
 
+import com.example.data.local.BlitzRecordEntity
 import com.example.data.local.BrainSessionEntity
+import com.example.data.local.DailyTrainingEntity
 import com.example.data.local.LevelProgressEntity
 import com.example.data.local.ProgressDao
 import com.example.data.repository.BrainRepository
@@ -20,6 +22,8 @@ import org.junit.Test
 private class FakeProgressDao : ProgressDao {
     private val progressFlow = MutableStateFlow<List<LevelProgressEntity>>(emptyList())
     private val sessionsFlow = MutableStateFlow<List<BrainSessionEntity>>(emptyList())
+    private val blitzFlow = MutableStateFlow<List<BlitzRecordEntity>>(emptyList())
+    private val dailyFlow = MutableStateFlow<List<DailyTrainingEntity>>(emptyList())
 
     override fun observeAllLevelProgress(): Flow<List<LevelProgressEntity>> = progressFlow
 
@@ -53,6 +57,30 @@ private class FakeProgressDao : ProgressDao {
 
     override suspend fun getAllSessionsOnce(): List<BrainSessionEntity> = sessionsFlow.value
 
+    override suspend fun insertBlitzRecord(record: BlitzRecordEntity) {
+        blitzFlow.value = listOf(record.copy(id = blitzFlow.value.size + 1L)) + blitzFlow.value
+    }
+
+    override suspend fun insertAllBlitzRecords(records: List<BlitzRecordEntity>) {
+        blitzFlow.value = records
+    }
+
+    override fun observeAllBlitzRecords(): Flow<List<BlitzRecordEntity>> = blitzFlow
+
+    override suspend fun getAllBlitzRecordsOnce(): List<BlitzRecordEntity> = blitzFlow.value
+
+    override suspend fun upsertDailyTraining(record: DailyTrainingEntity) {
+        dailyFlow.value = dailyFlow.value.filterNot { it.dateKey == record.dateKey } + record
+    }
+
+    override suspend fun insertAllDailyTraining(records: List<DailyTrainingEntity>) {
+        dailyFlow.value = records
+    }
+
+    override fun observeAllDailyTrainings(): Flow<List<DailyTrainingEntity>> = dailyFlow
+
+    override suspend fun getAllDailyTrainingsOnce(): List<DailyTrainingEntity> = dailyFlow.value
+
     override suspend fun clearAllLevelProgress() {
         progressFlow.value = emptyList()
     }
@@ -60,18 +88,26 @@ private class FakeProgressDao : ProgressDao {
     override suspend fun clearAllSessions() {
         sessionsFlow.value = emptyList()
     }
+
+    override suspend fun clearAllBlitzRecords() {
+        blitzFlow.value = emptyList()
+    }
+
+    override suspend fun clearAllDailyTrainings() {
+        dailyFlow.value = emptyList()
+    }
 }
 
 class ExampleUnitTest {
     @Test
-    fun collection_has36GamesAcross5DomainsWith50LevelsEach() {
-        assertEquals(36, GameType.entries.size)
+    fun collection_has42GamesAcross5DomainsWith50LevelsEach() {
+        assertEquals(42, GameType.entries.size)
         assertEquals(5, CognitiveDomain.entries.size)
-        assertEquals(9, GameType.forDomain(CognitiveDomain.LOGIC).size)
-        assertEquals(9, GameType.forDomain(CognitiveDomain.ATTENTION).size)
+        assertEquals(10, GameType.forDomain(CognitiveDomain.LOGIC).size)
+        assertEquals(11, GameType.forDomain(CognitiveDomain.ATTENTION).size)
         assertEquals(6, GameType.forDomain(CognitiveDomain.MEMORY).size)
-        assertEquals(6, GameType.forDomain(CognitiveDomain.SPEED).size)
-        assertEquals(6, GameType.forDomain(CognitiveDomain.AGILITY).size)
+        assertEquals(8, GameType.forDomain(CognitiveDomain.SPEED).size)
+        assertEquals(7, GameType.forDomain(CognitiveDomain.AGILITY).size)
 
         GameType.entries.forEach { game ->
             assertEquals(50, game.maxLevels)
@@ -89,8 +125,8 @@ class ExampleUnitTest {
             assertTrue("Delta must grow dynamically", delta >= prevDelta)
             prevDelta = delta
         }
-        // Final game requires < 40% of total stars of previous 35 games
-        assertTrue(sorted.last().requiredStarsToUnlock < 35 * 150 * 0.45)
+        // Final game requires < 45% of total stars of previous 41 games
+        assertTrue(sorted.last().requiredStarsToUnlock < 41 * 150 * 0.45)
     }
 
     @Test
@@ -99,7 +135,7 @@ class ExampleUnitTest {
 
         val initialProfile = repo.observeProfileProgress().first()
         assertEquals(4, initialProfile.unlockedGamesCount)
-        assertEquals(36, initialProfile.totalGamesCount)
+        assertEquals(42, initialProfile.totalGamesCount)
         assertEquals(GameType.PIPES, initialProfile.nextGameToUnlock)
         assertEquals(30, initialProfile.starsForNextUnlock)
 
@@ -233,15 +269,21 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun jsonExportAndImport_preservesProgress() = runBlocking {
-        val repo1 = BrainRepository(FakeProgressDao())
+    fun jsonExportAndImport_preservesProgressAndModes() = runBlocking {
+        val dao1 = FakeProgressDao()
+        val repo1 = BrainRepository(dao1)
         repo1.recordLevelResult(GameType.SPEED_MATH, level = 1, stars = 3, score = 880, durationMs = 12_000L)
         repo1.recordLevelResult(GameType.SPEED_MATH, level = 2, stars = 2, score = 720, durationMs = 18_000L)
+        repo1.recordBlitzRun(score = 1450, roundsSurvived = 11, bestCombo = 6, durationMs = 42_000L)
+        repo1.recordDailyTrainingCompletion(stagesCompleted = 4, totalScore = 1800, starsEarned = 11, durationMs = 95_000L)
 
         val exportedJson = repo1.exportProgressJson()
         assertTrue(exportedJson.contains("NeuroChallenge"))
+        assertTrue(exportedJson.contains("blitzRecords"))
+        assertTrue(exportedJson.contains("dailyTrainings"))
 
-        val repo2 = BrainRepository(FakeProgressDao())
+        val dao2 = FakeProgressDao()
+        val repo2 = BrainRepository(dao2)
         val importRes = repo2.importProgressJson(exportedJson)
         assertTrue(importRes.isSuccess)
         assertEquals(2, importRes.getOrNull())
@@ -251,6 +293,67 @@ class ExampleUnitTest {
         assertEquals(2, levels[1].stars)
         assertTrue(levels[2].isUnlocked)
         assertFalse(levels[3].isUnlocked)
+        assertEquals(1, dao2.getAllBlitzRecordsOnce().size)
+        assertEquals(1450, dao2.getAllBlitzRecordsOnce().first().score)
+        assertEquals(1, dao2.getAllDailyTrainingsOnce().size)
+        assertEquals(1800, dao2.getAllDailyTrainingsOnce().first().totalScore)
+    }
+
+    @Test
+    fun blitzLeaderboard_groupsByDayAndFlagsOverallRecord() {
+        val repo = BrainRepository(FakeProgressDao())
+        val msk = java.util.TimeZone.getTimeZone("Europe/Moscow")
+        val dec7 = java.util.Calendar.getInstance(msk).apply {
+            set(2026, 11, 7, 15, 0, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        val records = listOf(
+            BlitzRecordEntity(id = 1, dateKey = "2026-12-06", score = 900, roundsSurvived = 8, bestCombo = 4, durationMs = 30_000L, playedAt = dec7 - 86_400_000L),
+            BlitzRecordEntity(id = 2, dateKey = "2026-12-07", score = 1200, roundsSurvived = 10, bestCombo = 5, durationMs = 35_000L, playedAt = dec7 - 10_000L),
+            BlitzRecordEntity(id = 3, dateKey = "2026-12-07", score = 1650, roundsSurvived = 14, bestCombo = 7, durationMs = 45_000L, playedAt = dec7)
+        )
+
+        val rows = repo.computeBlitzDailyLeaderboard(records, dec7)
+        assertEquals(2, rows.size)
+        assertEquals("2026-12-07", rows[0].dateKey)
+        assertEquals("07.12.2026", rows[0].displayDate)
+        assertEquals(2, rows[0].attemptsCount)
+        assertEquals(1650, rows[0].bestScore)
+        assertTrue(rows[0].isToday)
+        assertTrue(rows[0].isOverallRecord)
+        assertFalse(rows[1].isToday)
+        assertFalse(rows[1].isOverallRecord)
+    }
+
+    @Test
+    fun dailyTraining_tracksStreakAndGenerates4UnlockedStages() {
+        val repo = BrainRepository(FakeProgressDao())
+        val msk = java.util.TimeZone.getTimeZone("Europe/Moscow")
+        val dec7 = java.util.Calendar.getInstance(msk).apply {
+            set(2026, 11, 7, 12, 0, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        val entities = listOf(
+            DailyTrainingEntity(dateKey = "2026-12-05", stagesCompleted = 4, totalScore = 1200, starsEarned = 10, durationMs = 60_000L, completedAt = dec7 - 172_800_000L),
+            DailyTrainingEntity(dateKey = "2026-12-06", stagesCompleted = 4, totalScore = 1400, starsEarned = 11, durationMs = 65_000L, completedAt = dec7 - 86_400_000L)
+        )
+
+        val beforeToday = repo.computeDailyTrainingStatus(entities, totalStars = 0, nowMillis = dec7)
+        assertFalse(beforeToday.completedToday)
+        assertEquals(2, beforeToday.currentStreak)
+        assertEquals(4, beforeToday.todayStageGames.size)
+        assertTrue(beforeToday.todayStageGames.all { it.requiredStarsToUnlock == 0 })
+
+        val afterToday = repo.computeDailyTrainingStatus(
+            entities + DailyTrainingEntity(dateKey = "2026-12-07", stagesCompleted = 4, totalScore = 1600, starsEarned = 12, durationMs = 70_000L, completedAt = dec7),
+            totalStars = 30,
+            nowMillis = dec7
+        )
+        assertTrue(afterToday.completedToday)
+        assertEquals(3, afterToday.currentStreak)
+        assertEquals(1600, afterToday.todayScore)
     }
 
     @Test

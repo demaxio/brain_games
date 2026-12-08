@@ -91,42 +91,9 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GameTutorialGateScreen
-import com.example.ui.games.AgilityCatchGameScreen
-import com.example.ui.games.AntixGameScreen
-import com.example.ui.games.ArrowsGameScreen
-import com.example.ui.games.BlockEscapeGameScreen
-import com.example.ui.games.BlockFitGameScreen
-import com.example.ui.games.BouncingBallsGameScreen
-import com.example.ui.games.CircuitLinkGameScreen
-import com.example.ui.games.ConnectDotsGameScreen
-import com.example.ui.games.CountTargetsGameScreen
-import com.example.ui.games.FastSortGameScreen
-import com.example.ui.games.GridMemoryGameScreen
-import com.example.ui.games.LogicScalesGameScreen
-import com.example.ui.games.MahjongGameScreen
-import com.example.ui.games.MatchThreeGameScreen
-import com.example.ui.games.MazeRunnerGameScreen
-import com.example.ui.games.MemoryTrailGameScreen
-import com.example.ui.games.MissingItemGameScreen
-import com.example.ui.games.MoleculesGameScreen
-import com.example.ui.games.NumberFlashGameScreen
-import com.example.ui.games.NumberSequenceGameScreen
-import com.example.ui.games.OddOneOutGameScreen
-import com.example.ui.games.OrbitTapGameScreen
-import com.example.ui.games.PairMatchGameScreen
-import com.example.ui.games.PipesGameScreen
-import com.example.ui.games.QuickCompareGameScreen
-import com.example.ui.games.ReflexSignalGameScreen
-import com.example.ui.games.RopeUntangleGameScreen
-import com.example.ui.games.SequenceMemoryGameScreen
-import com.example.ui.games.ShadowMatchGameScreen
-import com.example.ui.games.ShikakuGameScreen
-import com.example.ui.games.SpeedMathGameScreen
-import com.example.ui.games.StroopSprintGameScreen
-import com.example.ui.games.SudokuGameScreen
-import com.example.ui.games.SymbolHunterGameScreen
-import com.example.ui.games.TangramGameScreen
-import com.example.ui.games.WordConnectGameScreen
+import com.example.ui.games.GameScreenDispatcher
+import com.example.ui.screens.BlitzSurvivalScreen
+import com.example.ui.screens.DailyTrainingScreen
 import com.example.ui.screens.DomainsScreen
 import com.example.ui.screens.HubScreen
 import com.example.ui.screens.LevelMapScreen
@@ -140,6 +107,8 @@ private object Routes {
     const val DOMAINS = "domains"
     const val STATS = "stats"
     const val SETTINGS = "settings"
+    const val DAILY_TRAINING = "daily_training"
+    const val BLITZ_SURVIVAL = "blitz_survival"
     const val LEVEL_MAP = "levels/{gameId}"
     const val PLAY = "play/{gameId}/{level}"
 
@@ -367,6 +336,49 @@ fun NeuroChallengeApp() {
                                 },
                                 onPlayGameLevel = { game, level ->
                                     navController.navigate(Routes.play(game, level))
+                                },
+                                onOpenDailyTraining = {
+                                    navController.navigate(Routes.DAILY_TRAINING)
+                                },
+                                onOpenBlitzSurvival = {
+                                    navController.navigate(Routes.BLITZ_SURVIVAL)
+                                }
+                            )
+                        }
+
+                        composable(Routes.DAILY_TRAINING) {
+                            val onDailyBack: () -> Unit = {
+                                if (!navController.popBackStack()) {
+                                    navController.navigate(Routes.HUB) {
+                                        popUpTo(Routes.HUB) { inclusive = true }
+                                    }
+                                }
+                            }
+                            DailyTrainingScreen(
+                                dailyStatus = hubState.dailyTrainingStatus,
+                                onBack = onDailyBack,
+                                onStageGameResult = { stageGame, stageLvl, stars, score, durationMs ->
+                                    mainViewModel.saveGameResult(stageGame, stageLvl, stars, score, durationMs)
+                                },
+                                onCompleteDaily = { stagesCompleted, totalScore, starsEarned, durationMs ->
+                                    mainViewModel.saveDailyTrainingResult(stagesCompleted, totalScore, starsEarned, durationMs)
+                                }
+                            )
+                        }
+
+                        composable(Routes.BLITZ_SURVIVAL) {
+                            val onBlitzBack: () -> Unit = {
+                                if (!navController.popBackStack()) {
+                                    navController.navigate(Routes.HUB) {
+                                        popUpTo(Routes.HUB) { inclusive = true }
+                                    }
+                                }
+                            }
+                            BlitzSurvivalScreen(
+                                leaderboard = hubState.blitzLeaderboard,
+                                onBack = onBlitzBack,
+                                onBlitzFinished = { score, roundsSurvived, bestCombo, durationMs ->
+                                    mainViewModel.saveBlitzResult(score, roundsSurvived, bestCombo, durationMs)
                                 }
                             )
                         }
@@ -473,44 +485,13 @@ fun NeuroChallengeApp() {
                                         onBack = onBack
                                     )
                                 } else {
-                                    when (game) {
-                                        GameType.SUDOKU -> SudokuGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.WORD_CONNECT -> WordConnectGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.LOGIC_SCALES -> LogicScalesGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.SHIKAKU -> ShikakuGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.NUMBER_SEQUENCE -> NumberSequenceGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.CIRCUIT_LINK -> CircuitLinkGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.CONNECT_DOTS -> ConnectDotsGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.BLOCK_ESCAPE -> BlockEscapeGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.MOLECULES -> MoleculesGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.PIPES -> PipesGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.ARROWS -> ArrowsGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.TANGRAM -> TangramGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.MATCH_THREE -> MatchThreeGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.MAHJONG -> MahjongGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.ODD_ONE_OUT -> OddOneOutGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.COUNT_TARGETS -> CountTargetsGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.SYMBOL_HUNTER -> SymbolHunterGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.SHADOW_MATCH -> ShadowMatchGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.PAIR_MATCH -> PairMatchGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.MEMORY_TRAIL -> MemoryTrailGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.SEQUENCE_MEMORY -> SequenceMemoryGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.NUMBER_FLASH -> NumberFlashGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.GRID_MEMORY -> GridMemoryGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.MISSING_ITEM -> MissingItemGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.SPEED_MATH -> SpeedMathGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.BLOCK_FIT -> BlockFitGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.STROOP_SPRINT -> StroopSprintGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.BOUNCING_BALLS -> BouncingBallsGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.QUICK_COMPARE -> QuickCompareGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.FAST_SORT -> FastSortGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.ANTIX -> AntixGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.ROPE_UNTANGLE -> RopeUntangleGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.AGILITY_CATCH -> AgilityCatchGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.MAZE_RUNNER -> MazeRunnerGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.REFLEX_SIGNAL -> ReflexSignalGameScreen(level, onBack, onNextLevel, onResult)
-                                        GameType.ORBIT_TAP -> OrbitTapGameScreen(level, onBack, onNextLevel, onResult)
-                                    }
+                                    GameScreenDispatcher(
+                                        game = game,
+                                        level = level,
+                                        onBack = onBack,
+                                        onNextLevel = onNextLevel,
+                                        onResult = onResult
+                                    )
                                 }
                             }
                         }

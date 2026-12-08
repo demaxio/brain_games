@@ -182,8 +182,12 @@ fun ConnectDotsGameScreen(
             (path.first() == pair.end && path.last() == pair.start)
     }
 
+    val totalCells = puzzle.size * puzzle.size
+    val coveredCellsSet = remember(paths) { paths.values.flatten().toSet() }
+    val coveredCount = coveredCellsSet.size
     val connectedCount = puzzle.pairs.count { pair -> isPairComplete(pair, paths[pair.colorIndex]) }
-    val won = finished && connectedCount == puzzle.pairs.size
+    val allPairsConnected = connectedCount == puzzle.pairs.size
+    val won = finished && allPairsConnected && coveredCount == totalCells
     val stars = when {
         !won -> 0
         moves <= puzzle.pairs.size + 4 -> 3
@@ -192,7 +196,9 @@ fun ConnectDotsGameScreen(
     }
 
     fun checkCompletion(nextPaths: Map<Int, List<Pair<Int, Int>>>) {
-        if (puzzle.pairs.all { pair -> isPairComplete(pair, nextPaths[pair.colorIndex]) }) {
+        val allConnected = puzzle.pairs.all { pair -> isPairComplete(pair, nextPaths[pair.colorIndex]) }
+        val filledCells = nextPaths.values.flatten().toSet().size
+        if (allConnected && filledCells == totalCells) {
             finished = true
             if (!resultRecorded) {
                 resultRecorded = true
@@ -213,7 +219,7 @@ fun ConnectDotsGameScreen(
         level = level,
         elapsedMs = elapsedMs,
         score = score,
-        statusBadge = "Линии: $connectedCount/${puzzle.pairs.size}",
+        statusBadge = "Линии: $connectedCount/${puzzle.pairs.size} • Клетки: $coveredCount/$totalCells",
         onBack = onBack,
         onRestart = { runKey++ }
     ) { modifier ->
@@ -240,14 +246,22 @@ fun ConnectDotsGameScreen(
                         Icon(
                             imageVector = Icons.Filled.Timeline,
                             contentDescription = null,
-                            tint = accent,
+                            tint = if (allPairsConnected && coveredCount < totalCells) Color(0xFFF59E0B) else accent,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         AutoResizeText(
-                            text = "Проведите линии между одинаковыми точками без пересечений",
+                            text = if (allPairsConnected && coveredCount < totalCells) {
+                                "Заполните пустые клетки ($coveredCount/$totalCells) — растяните линии!"
+                            } else {
+                                "Соедините точки и заполните все $totalCells клеток поля"
+                            },
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (allPairsConnected && coveredCount < totalCells) {
+                                Color(0xFFF59E0B)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                             textAlign = TextAlign.Center
                         )
                     }
@@ -361,6 +375,21 @@ fun ConnectDotsGameScreen(
                         val cw = size.width / n
                         val ch = size.height / n
 
+                        // Highlight uncovered cells when user connected pairs with gaps remaining
+                        if (allPairsConnected && coveredCount < totalCells) {
+                            for (r in 0 until n) {
+                                for (c in 0 until n) {
+                                    if ((r to c) !in coveredCellsSet) {
+                                        drawCircle(
+                                            color = Color(0xFFF59E0B).copy(alpha = 0.28f),
+                                            radius = minOf(cw, ch) * 0.18f,
+                                            center = Offset((c + 0.5f) * cw, (r + 0.5f) * ch)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         // Grid lines
                         for (i in 1 until n) {
                             drawLine(
@@ -452,7 +481,7 @@ fun ConnectDotsGameScreen(
                     durationMs = elapsedMs,
                     level = level,
                     accentColor = accent,
-                    message = "Все ${puzzle.pairs.size} пары соединены!",
+                    message = "Все ${puzzle.pairs.size} пары соединены и все $totalCells клеток заполнены!",
                     onNextLevel = { onNextLevel(level + 1) },
                     onRetry = { runKey++ },
                     onExitToMap = onBack

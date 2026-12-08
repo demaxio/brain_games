@@ -198,6 +198,7 @@ fun GameType.icon(): ImageVector = when (this) {
     GameType.WORD_CONNECT -> Icons.Filled.Spellcheck
     GameType.LOGIC_SCALES -> Icons.Filled.Balance
     GameType.SHIKAKU -> Icons.Filled.Dashboard
+    GameType.NONOGRAM -> Icons.Filled.GridOn
     GameType.NUMBER_SEQUENCE -> Icons.Filled.Numbers
     GameType.CIRCUIT_LINK -> Icons.Filled.Cable
     GameType.CONNECT_DOTS -> Icons.Filled.Timeline
@@ -205,6 +206,8 @@ fun GameType.icon(): ImageVector = when (this) {
     GameType.MOLECULES -> Icons.Filled.Science
     GameType.PIPES -> Icons.Filled.Loop
     GameType.ARROWS -> Icons.AutoMirrored.Filled.TrendingFlat
+    GameType.SCHULTE_TABLE -> Icons.Filled.FilterCenterFocus
+    GameType.TRACK_TARGETS -> Icons.Filled.Radar
     GameType.TANGRAM -> Icons.Filled.Extension
     GameType.MATCH_THREE -> Icons.Filled.ViewModule
     GameType.MAHJONG -> Icons.Filled.Layers
@@ -220,12 +223,15 @@ fun GameType.icon(): ImageVector = when (this) {
     GameType.MISSING_ITEM -> Icons.Filled.QuestionMark
     GameType.SPEED_MATH -> Icons.Filled.Calculate
     GameType.BLOCK_FIT -> Icons.Filled.GridView
+    GameType.SORTER -> Icons.AutoMirrored.Filled.CompareArrows
+    GameType.MENTAL_CHAIN -> Icons.Filled.Calculate
     GameType.STROOP_SPRINT -> Icons.Filled.Palette
     GameType.BOUNCING_BALLS -> Icons.Filled.SportsBasketball
     GameType.QUICK_COMPARE -> Icons.AutoMirrored.Filled.CompareArrows
     GameType.FAST_SORT -> Icons.AutoMirrored.Filled.Sort
     GameType.ANTIX -> Icons.Filled.Route
     GameType.ROPE_UNTANGLE -> Icons.Filled.Hub
+    GameType.ZONE_HOLD -> Icons.Filled.Radar
     GameType.AGILITY_CATCH -> Icons.Filled.TouchApp
     GameType.MAZE_RUNNER -> Icons.Filled.Explore
     GameType.REFLEX_SIGNAL -> Icons.Filled.Traffic

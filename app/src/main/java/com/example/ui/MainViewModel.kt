@@ -9,7 +9,9 @@ import com.example.data.repository.BrainRepository
 import com.example.data.update.GitHubReleaseInfo
 import com.example.data.update.GitHubUpdateChecker
 import com.example.data.update.UpdateCheckResult
+import com.example.domain.model.BlitzDailyLeaderboardRow
 import com.example.domain.model.CognitiveDomain
+import com.example.domain.model.DailyTrainingStatus
 import com.example.domain.model.DomainStats
 import com.example.domain.model.GameLevelStats
 import com.example.domain.model.GameSummary
@@ -35,6 +37,15 @@ data class HubUiState(
     val gameSummaries: List<GameSummary> = emptyList(),
     val recentSessions: List<BrainSessionEntity> = emptyList(),
     val weeklyDomainCharts: List<WeeklyDomainChartData> = emptyList(),
+    val blitzLeaderboard: List<BlitzDailyLeaderboardRow> = emptyList(),
+    val dailyTrainingStatus: DailyTrainingStatus = DailyTrainingStatus(
+        todayDateKey = "",
+        completedToday = false,
+        currentStreak = 0,
+        totalCompletedDays = 0,
+        todayScore = 0,
+        todayStageGames = listOf(GameType.SUDOKU, GameType.MATCH_THREE, GameType.SPEED_MATH, GameType.ANTIX)
+    ),
     val profileProgress: ProfileProgress = ProfileProgress(
         profileLevel = 1,
         totalStars = 0,
@@ -104,13 +115,27 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
         }
     }
 
-    val hubState: StateFlow<HubUiState> = combine(
+    private val coreStatsFlow = combine(
         repository.observeDomainStats(),
         repository.observeGameSummaries(),
         repository.recentSessions,
         repository.observeWeeklyDomainCharts(moscowClockMillis),
         repository.observeProfileProgress()
     ) { domains, games, sessions, weeklyCharts, profile ->
+        listOf(domains, games, sessions, weeklyCharts, profile)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    val hubState: StateFlow<HubUiState> = combine(
+        coreStatsFlow,
+        repository.observeBlitzDailyLeaderboard(moscowClockMillis),
+        repository.observeDailyTrainingStatus(moscowClockMillis)
+    ) { core, blitzRows, dailyStatus ->
+        val domains = core[0] as List<DomainStats>
+        val games = core[1] as List<GameSummary>
+        val sessions = core[2] as List<BrainSessionEntity>
+        val weeklyCharts = core[3] as List<WeeklyDomainChartData>
+        val profile = core[4] as ProfileProgress
         val totalStars = profile.totalStars
         val totalCompleted = domains.sumOf { it.completedLevels }
         val avgIndex = if (domains.isNotEmpty()) domains.sumOf { it.indexScore } / domains.size else 0
@@ -119,6 +144,8 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
             gameSummaries = games,
             recentSessions = sessions,
             weeklyDomainCharts = weeklyCharts,
+            blitzLeaderboard = blitzRows,
+            dailyTrainingStatus = dailyStatus,
             profileProgress = profile,
             totalStars = totalStars,
             totalCompletedLevels = totalCompleted,
@@ -144,7 +171,8 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
             gameSummaries = GameType.entries.sortedBy { it.unlockOrder }.map {
                 GameSummary(it, it.requiredStarsToUnlock == 0, 1, 0, 0, 0)
             },
-            weeklyDomainCharts = repository.computeWeeklyDomainCharts(emptyList())
+            weeklyDomainCharts = repository.computeWeeklyDomainCharts(emptyList()),
+            dailyTrainingStatus = repository.computeDailyTrainingStatus(emptyList(), 0)
         )
     )
 
@@ -335,6 +363,38 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
                 level = level,
                 stars = stars,
                 score = score,
+                durationMs = durationMs
+            )
+        }
+    }
+
+    fun saveBlitzResult(
+        score: Int,
+        roundsSurvived: Int,
+        bestCombo: Int,
+        durationMs: Long
+    ) {
+        viewModelScope.launch {
+            repository.recordBlitzRun(
+                score = score,
+                roundsSurvived = roundsSurvived,
+                bestCombo = bestCombo,
+                durationMs = durationMs
+            )
+        }
+    }
+
+    fun saveDailyTrainingResult(
+        stagesCompleted: Int,
+        totalScore: Int,
+        starsEarned: Int,
+        durationMs: Long
+    ) {
+        viewModelScope.launch {
+            repository.recordDailyTrainingCompletion(
+                stagesCompleted = stagesCompleted,
+                totalScore = totalScore,
+                starsEarned = starsEarned,
                 durationMs = durationMs
             )
         }

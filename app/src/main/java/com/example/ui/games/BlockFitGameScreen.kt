@@ -3,6 +3,8 @@ package com.example.ui.games
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,23 +28,36 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.GameType
 import com.example.ui.components.AutoResizeText
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.theme.NeuroEmerald
+import com.example.ui.theme.NeuroRose
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 private data class FitPiece(
@@ -112,6 +128,8 @@ fun BlockFitGameScreen(
     val accent = game.domain.accentColor
     val gridSize = if (level <= 18) 7 else 8
     val targetScore = 160 + level * 22
+    val density = LocalDensity.current
+    val dragLiftPx = remember(density) { with(density) { 58.dp.toPx() } }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val rng = remember(level, runKey) { Random(level * 3571 + runKey * 97) }
@@ -132,13 +150,114 @@ fun BlockFitGameScreen(
     var finished by remember(level, runKey) { mutableStateOf(false) }
     var won by remember(level, runKey) { mutableStateOf(false) }
     var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
-    var statusTip by remember(level, runKey) { mutableStateOf<String?>("Выберите фигуру ниже и нажмите на клетку поля") }
+    var statusTip by remember(level, runKey) { mutableStateOf<String?>("Перетащите фигуру на поле или коснитесь клетки") }
+
+    val rootOriginState = remember { mutableStateOf(Offset.Zero) }
+    val gridBoundsState = remember { mutableStateOf<Rect?>(null) }
+    val trayBoundsMap = remember { mutableStateMapOf<Int, Rect>() }
+    var draggingTrayIdx by remember(level, runKey) { mutableStateOf<Int?>(null) }
+    var dragPointerRoot by remember(level, runKey) { mutableStateOf(Offset.Zero) }
+    var boardCellSizePx by remember(level, runKey) { mutableFloatStateOf(36f) }
 
     LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L
         }
+    }
+
+    fun placePieceAt(piece: FitPiece, idxInTray: Int, r: Int, c: Int) {
+        if (finished) return
+        if (canPlaceFitPiece(board, gridSize, piece, r, c)) {
+            val nextBoard = board.toMutableList()
+            piece.cells.forEach { (dr, dc) ->
+                nextBoard[(r + dr) * gridSize + (c + dc)] = piece.color
+            }
+
+            val fullRows = (0 until gridSize).filter { row ->
+                (0 until gridSize).all { col -> nextBoard[row * gridSize + col] != null }
+            }
+            val fullCols = (0 until gridSize).filter { col ->
+                (0 until gridSize).all { row -> nextBoard[row * gridSize + col] != null }
+            }
+            fullRows.forEach { row ->
+                for (col in 0 until gridSize) nextBoard[row * gridSize + col] = null
+            }
+            fullCols.forEach { col ->
+                for (row in 0 until gridSize) nextBoard[row * gridSize + col] = null
+            }
+
+            val clearedNow = fullRows.size + fullCols.size
+            linesCleared += clearedNow
+            val gained = piece.cells.size * 12 + clearedNow * clearedNow * 55
+            val newScore = score + gained
+            score = newScore
+            board = nextBoard.toList()
+            statusTip = if (clearedNow > 0) "Линий очищено: +$clearedNow! (+$gained)" else "Фигура размещена (+$gained)"
+
+            val nextTray = tray.toMutableList()
+            if (idxInTray >= 0) nextTray[idxInTray] = null
+            val refreshedTray = if (nextTray.all { it == null }) randomFitTray(rng, level) else nextTray.toList()
+            tray = refreshedTray
+            val firstAvail = refreshedTray.indexOfFirst { it != null }
+            if (firstAvail >= 0) selectedTrayIdx = firstAvail
+
+            if (newScore >= targetScore) {
+                finished = true
+                won = true
+                if (!resultRecorded) {
+                    resultRecorded = true
+                    val s = when {
+                        linesCleared >= 3 && elapsedMs < 90_000L -> 3
+                        linesCleared >= 1 -> 2
+                        else -> 1
+                    }
+                    onResult(s, newScore, elapsedMs)
+                }
+            } else if (!anyPieceFits(nextBoard, gridSize, refreshedTray)) {
+                finished = true
+                won = false
+                if (!resultRecorded) {
+                    resultRecorded = true
+                    onResult(0, newScore, elapsedMs)
+                }
+            }
+        } else {
+            statusTip = "Сюда фигура не помещается!"
+        }
+    }
+
+    fun computeDropAnchor(piece: FitPiece, pointerRoot: Offset): Pair<Int, Int>? {
+        val gb = gridBoundsState.value ?: return null
+        val cellPx = gb.width / gridSize
+        if (cellPx <= 1f) return null
+        val centerY = pointerRoot.y - dragLiftPx
+        val centerX = pointerRoot.x
+        val pieceW = piece.cols * cellPx
+        val pieceH = piece.rows * cellPx
+        val topLeftX = centerX - pieceW / 2f
+        val topLeftY = centerY - pieceH / 2f
+        val anchorC = ((topLeftX - gb.left) / cellPx).roundToInt()
+        val anchorR = ((topLeftY - gb.top) / cellPx).roundToInt()
+        if (anchorR !in -1..gridSize || anchorC !in -1..gridSize) return null
+        // Check that at least one cell falls on board
+        val overlapsBoard = piece.cells.any { (dr, dc) ->
+            (anchorR + dr) in 0 until gridSize && (anchorC + dc) in 0 until gridSize
+        }
+        return if (overlapsBoard) anchorR to anchorC else null
+    }
+
+    val draggedPiece = draggingTrayIdx?.let { tray.getOrNull(it) }
+    val hoverAnchor = draggedPiece?.let { computeDropAnchor(it, dragPointerRoot) }
+    val hoverValid = if (draggedPiece != null && hoverAnchor != null) {
+        canPlaceFitPiece(board, gridSize, draggedPiece, hoverAnchor.first, hoverAnchor.second)
+    } else {
+        false
+    }
+    val hoverCellsSet = if (draggedPiece != null && hoverAnchor != null) {
+        draggedPiece.cells.map { (dr, dc) -> (hoverAnchor.first + dr) to (hoverAnchor.second + dc) }.toSet()
+    } else {
+        emptySet()
     }
 
     val activePiece = tray.getOrNull(selectedTrayIdx) ?: tray.firstOrNull { it != null }
@@ -158,7 +277,11 @@ fun BlockFitGameScreen(
         onBack = onBack,
         onRestart = { runKey++ }
     ) { modifier ->
-        Box(modifier = modifier.fillMaxSize()) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .onGloballyPositioned { rootOriginState.value = it.positionInRoot() }
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -199,89 +322,52 @@ fun BlockFitGameScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     val boardDim = minOf(maxWidth, maxHeight, 360.dp)
+                    val cellGapDp = 3.dp
+                    boardCellSizePx = with(density) {
+                        ((boardDim - 12.dp - cellGapDp * (gridSize - 1)) / gridSize).toPx()
+                    }
                     Column(
                         modifier = Modifier
                             .size(boardDim)
                             .clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.surface)
                             .border(1.5.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
-                            .padding(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                            .padding(6.dp)
+                            .onGloballyPositioned { gridBoundsState.value = it.boundsInRoot() },
+                        verticalArrangement = Arrangement.spacedBy(cellGapDp)
                     ) {
                         for (r in 0 until gridSize) {
                             Row(
                                 modifier = Modifier.weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                horizontalArrangement = Arrangement.spacedBy(cellGapDp)
                             ) {
                                 for (c in 0 until gridSize) {
                                     val cellColor = board[r * gridSize + c]
+                                    val isGhost = (r to c) in hoverCellsSet
+                                    val bg = when {
+                                        isGhost && hoverValid -> (draggedPiece?.color ?: NeuroEmerald).copy(alpha = 0.65f)
+                                        isGhost && !hoverValid -> NeuroRose.copy(alpha = 0.45f)
+                                        else -> cellColor ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                    }
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxSize()
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(cellColor ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                                            .clickable(enabled = !finished && activePiece != null) {
+                                            .background(bg)
+                                            .then(
+                                                if (isGhost) {
+                                                    Modifier.border(
+                                                        1.5.dp,
+                                                        if (hoverValid) Color.White else NeuroRose,
+                                                        RoundedCornerShape(6.dp)
+                                                    )
+                                                } else Modifier
+                                            )
+                                            .clickable(enabled = !finished && activePiece != null && draggingTrayIdx == null) {
                                                 val piece = activePiece ?: return@clickable
                                                 val idxInTray = tray.indexOf(piece)
-                                                if (canPlaceFitPiece(board, gridSize, piece, r, c)) {
-                                                    val nextBoard = board.toMutableList()
-                                                    piece.cells.forEach { (dr, dc) ->
-                                                        nextBoard[(r + dr) * gridSize + (c + dc)] = piece.color
-                                                    }
-
-                                                    // Check full rows and columns
-                                                    val fullRows = (0 until gridSize).filter { row ->
-                                                        (0 until gridSize).all { col -> nextBoard[row * gridSize + col] != null }
-                                                    }
-                                                    val fullCols = (0 until gridSize).filter { col ->
-                                                        (0 until gridSize).all { row -> nextBoard[row * gridSize + col] != null }
-                                                    }
-                                                    fullRows.forEach { row ->
-                                                        for (col in 0 until gridSize) nextBoard[row * gridSize + col] = null
-                                                    }
-                                                    fullCols.forEach { col ->
-                                                        for (row in 0 until gridSize) nextBoard[row * gridSize + col] = null
-                                                    }
-
-                                                    val clearedNow = fullRows.size + fullCols.size
-                                                    linesCleared += clearedNow
-                                                    val gained = piece.cells.size * 12 + clearedNow * clearedNow * 55
-                                                    val newScore = score + gained
-                                                    score = newScore
-                                                    board = nextBoard.toList()
-                                                    statusTip = if (clearedNow > 0) "Линий очищено: +$clearedNow! (+$gained)" else "Фигура размещена (+$gained)"
-
-                                                    val nextTray = tray.toMutableList()
-                                                    if (idxInTray >= 0) nextTray[idxInTray] = null
-                                                    val refreshedTray = if (nextTray.all { it == null }) randomFitTray(rng, level) else nextTray.toList()
-                                                    tray = refreshedTray
-                                                    val firstAvail = refreshedTray.indexOfFirst { it != null }
-                                                    if (firstAvail >= 0) selectedTrayIdx = firstAvail
-
-                                                    if (newScore >= targetScore) {
-                                                        finished = true
-                                                        won = true
-                                                        if (!resultRecorded) {
-                                                            resultRecorded = true
-                                                            val s = when {
-                                                                linesCleared >= 3 && elapsedMs < 90_000L -> 3
-                                                                linesCleared >= 1 -> 2
-                                                                else -> 1
-                                                            }
-                                                            onResult(s, newScore, elapsedMs)
-                                                        }
-                                                    } else if (!anyPieceFits(nextBoard, gridSize, refreshedTray)) {
-                                                        finished = true
-                                                        won = false
-                                                        if (!resultRecorded) {
-                                                            resultRecorded = true
-                                                            onResult(0, newScore, elapsedMs)
-                                                        }
-                                                    }
-                                                } else {
-                                                    statusTip = "Сюда фигура не помещается!"
-                                                }
+                                                placePieceAt(piece, idxInTray, r, c)
                                             }
                                             .testTag("fit_cell_${r}_$c")
                                     )
@@ -291,16 +377,15 @@ fun BlockFitGameScreen(
                     }
                 }
 
-                // Bottom tray of 3 pieces
+                // Bottom tray of 3 draggable/tappable pieces
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     tray.forEachIndexed { idx, piece ->
                         val isSelected = piece != null && (idx == selectedTrayIdx || tray[selectedTrayIdx] == null)
+                        val isBeingDragged = draggingTrayIdx == idx
                         Surface(
-                            onClick = { if (piece != null) selectedTrayIdx = idx },
-                            enabled = piece != null && !finished,
                             shape = RoundedCornerShape(16.dp),
                             color = if (isSelected) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surface,
                             modifier = Modifier
@@ -311,10 +396,43 @@ fun BlockFitGameScreen(
                                     color = if (isSelected) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                                     shape = RoundedCornerShape(16.dp)
                                 )
+                                .onGloballyPositioned { trayBoundsMap[idx] = it.boundsInRoot() }
+                                .pointerInput(idx, piece, finished) {
+                                    if (piece == null || finished) return@pointerInput
+                                    detectTapGestures {
+                                        selectedTrayIdx = idx
+                                    }
+                                }
+                                .pointerInput(idx, piece, finished) {
+                                    if (piece == null || finished) return@pointerInput
+                                    detectDragGestures(
+                                        onDragStart = { start ->
+                                            val origin = trayBoundsMap[idx]?.topLeft ?: Offset.Zero
+                                            draggingTrayIdx = idx
+                                            selectedTrayIdx = idx
+                                            dragPointerRoot = origin + start
+                                        },
+                                        onDrag = { change, _ ->
+                                            change.consume()
+                                            val origin = trayBoundsMap[idx]?.topLeft ?: Offset.Zero
+                                            dragPointerRoot = origin + change.position
+                                        },
+                                        onDragEnd = {
+                                            val anchor = computeDropAnchor(piece, dragPointerRoot)
+                                            if (anchor != null && canPlaceFitPiece(board, gridSize, piece, anchor.first, anchor.second)) {
+                                                placePieceAt(piece, idx, anchor.first, anchor.second)
+                                            }
+                                            draggingTrayIdx = null
+                                        },
+                                        onDragCancel = {
+                                            draggingTrayIdx = null
+                                        }
+                                    )
+                                }
                                 .testTag("fit_tray_$idx")
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
-                                if (piece != null) {
+                                if (piece != null && !isBeingDragged) {
                                     val blockSize = 13.dp
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         for (pr in 0 until piece.rows) {
@@ -332,6 +450,38 @@ fun BlockFitGameScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Floating piece under finger while dragging
+            if (draggedPiece != null) {
+                val cellDp = with(density) { boardCellSizePx.toDp() }.coerceIn(22.dp, 46.dp)
+                val gapDp = 3.dp
+                val pieceW = cellDp * draggedPiece.cols + gapDp * (draggedPiece.cols - 1)
+                val pieceH = cellDp * draggedPiece.rows + gapDp * (draggedPiece.rows - 1)
+                val pieceWPx = with(density) { pieceW.toPx() }
+                val pieceHPx = with(density) { pieceH.toPx() }
+                val relX = dragPointerRoot.x - rootOriginState.value.x - pieceWPx / 2f
+                val relY = dragPointerRoot.y - rootOriginState.value.y - dragLiftPx - pieceHPx / 2f
+
+                Column(
+                    modifier = Modifier
+                        .offset { IntOffset(relX.roundToInt(), relY.roundToInt()) },
+                    verticalArrangement = Arrangement.spacedBy(gapDp)
+                ) {
+                    for (pr in 0 until draggedPiece.rows) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(gapDp)) {
+                            for (pc in 0 until draggedPiece.cols) {
+                                val filled = (pr to pc) in draggedPiece.cells
+                                Box(
+                                    modifier = Modifier
+                                        .size(cellDp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (filled) draggedPiece.color.copy(alpha = 0.88f) else Color.Transparent)
+                                )
                             }
                         }
                     }

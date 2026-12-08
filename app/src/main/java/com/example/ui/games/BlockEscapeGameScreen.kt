@@ -7,6 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +49,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -135,7 +140,7 @@ private fun findMinMovesToExit(gridSize: Int, initial: List<EscapeBlock>): Int {
 
 private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
     val gridSize = if (level <= 12) 5 else 6
-    val exitRow = if (gridSize == 5) 2 else 2
+    val exitRow = 2
     val targetBlockCount = when (level) {
         in 1..8 -> 5
         in 9..20 -> 7
@@ -153,7 +158,6 @@ private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
     for (attempt in 0 until 24) {
         val rng = Random(level * 4099 + attempt * 131 + 7)
         val blocks = mutableListOf<EscapeBlock>()
-        // Place target at exit first, then scatter blockers & shuffle backwards
         blocks.add(EscapeBlock(id = 0, r = exitRow, c = gridSize - 2, len = 2, horizontal = true, isTarget = true))
 
         var tries = 0
@@ -163,7 +167,6 @@ private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
             val len = if (rng.nextInt(4) == 0 && gridSize >= 6) 3 else 2
             val r = if (horiz) rng.nextInt(gridSize) else rng.nextInt(gridSize - len + 1)
             val c = if (horiz) rng.nextInt(gridSize - len + 1) else rng.nextInt(gridSize)
-            // Keep target row free of other horizontal blocks
             if (horiz && r == exitRow) continue
 
             val candidate = EscapeBlock(id = blocks.size, r = r, c = c, len = len, horizontal = horiz)
@@ -180,7 +183,6 @@ private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
             if (fits) blocks.add(candidate)
         }
 
-        // Scramble backwards via valid slides
         val scrambled = blocks.toMutableList()
         repeat(90 + level * 2) {
             val idx = rng.nextInt(scrambled.size)
@@ -202,7 +204,6 @@ private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
 
     if (bestPuzzle != null) return bestPuzzle
 
-    // Guaranteed clean fallback puzzle
     val fallback = listOf(
         EscapeBlock(0, exitRow, 0, 2, horizontal = true, isTarget = true),
         EscapeBlock(1, 0, 2, 3, horizontal = false),
@@ -254,10 +255,10 @@ fun BlockEscapeGameScreen(
         }
     }
 
-    fun stepBlock(blockId: Int, delta: Int) {
-        if (finished) return
+    fun stepBlock(blockId: Int, delta: Int): Boolean {
+        if (finished) return false
         val idx = blocks.indexOfFirst { it.id == blockId }
-        if (idx < 0) return
+        if (idx < 0) return false
         if (canMoveBlock(puzzle.gridSize, blocks, idx, delta)) {
             val b = blocks[idx]
             val updated = blocks.toMutableList()
@@ -277,6 +278,34 @@ fun BlockEscapeGameScreen(
                         else -> 1
                     }
                     onResult(s, finalScore, elapsedMs)
+                }
+            }
+            return true
+        }
+        return false
+    }
+
+    fun slideSelectedToCell(targetR: Int, targetC: Int) {
+        if (finished) return
+        val b = blocks.firstOrNull { it.id == selectedId } ?: return
+        if (b.horizontal && targetR == b.r) {
+            if (targetC < b.c) {
+                while (blocks.first { it.id == b.id }.c > targetC && stepBlock(b.id, -1)) {
+                    // slide step by step while clear
+                }
+            } else if (targetC >= b.c + b.len) {
+                while (blocks.first { it.id == b.id }.let { it.c + it.len - 1 } < targetC && stepBlock(b.id, 1)) {
+                    // slide step by step while clear
+                }
+            }
+        } else if (!b.horizontal && targetC == b.c) {
+            if (targetR < b.r) {
+                while (blocks.first { it.id == b.id }.r > targetR && stepBlock(b.id, -1)) {
+                    // slide step by step while clear
+                }
+            } else if (targetR >= b.r + b.len) {
+                while (blocks.first { it.id == b.id }.let { it.r + it.len - 1 } < targetR && stepBlock(b.id, 1)) {
+                    // slide step by step while clear
                 }
             }
         }
@@ -329,7 +358,7 @@ fun BlockEscapeGameScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         AutoResizeText(
-                            text = "Выведите красный блок к правому выходу",
+                            text = "Сдвигайте блоки пальцем или нажатием по краю блока",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -346,6 +375,7 @@ fun BlockEscapeGameScreen(
                     val boardDim = minOf(maxWidth, maxHeight, 370.dp)
                     val innerPad = 8.dp
                     val cellDim = (boardDim - innerPad * 2) / puzzle.gridSize
+                    val cellDimPx = with(LocalDensity.current) { cellDim.toPx() }
 
                     Box(
                         modifier = Modifier
@@ -355,10 +385,12 @@ fun BlockEscapeGameScreen(
                             .border(2.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
                             .padding(innerPad)
                     ) {
-                        // Grid background cells + right exit marker
+                        // Grid background cells + tap empty cell in line with selected block to slide it there
                         for (r in 0 until puzzle.gridSize) {
                             for (c in 0 until puzzle.gridSize) {
                                 val isExitCell = r == puzzle.exitRow && c == puzzle.gridSize - 1
+                                val onSelectedAxis = (selectedBlock.horizontal && r == selectedBlock.r) ||
+                                    (!selectedBlock.horizontal && c == selectedBlock.c)
                                 Box(
                                     modifier = Modifier
                                         .offset(x = cellDim * c, y = cellDim * r)
@@ -366,9 +398,15 @@ fun BlockEscapeGameScreen(
                                         .padding(2.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(
-                                            if (isExitCell) Color(0xFF10B981).copy(alpha = 0.22f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                                        ),
+                                            when {
+                                                isExitCell -> Color(0xFF10B981).copy(alpha = 0.24f)
+                                                onSelectedAxis -> ESCAPE_PALETTE[selectedBlock.id % ESCAPE_PALETTE.size].copy(alpha = 0.10f)
+                                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                            }
+                                        )
+                                        .clickable(enabled = !finished && onSelectedAxis) {
+                                            slideSelectedToCell(r, c)
+                                        },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (isExitCell) {
@@ -382,12 +420,15 @@ fun BlockEscapeGameScreen(
                             }
                         }
 
-                        // Movable blocks
+                        // Movable touch-interactive blocks (direct drag + directional tap + fallback buttons)
                         blocks.forEach { block ->
                             val w = if (block.horizontal) cellDim * block.len else cellDim
                             val h = if (block.horizontal) cellDim else cellDim * block.len
                             val blockColor = ESCAPE_PALETTE[block.id % ESCAPE_PALETTE.size]
                             val isSelected = block.id == selectedId
+                            val bIdx = blocks.indexOfFirst { it.id == block.id }.coerceAtLeast(0)
+                            val canNegHere = canMoveBlock(puzzle.gridSize, blocks, bIdx, -1)
+                            val canPosHere = canMoveBlock(puzzle.gridSize, blocks, bIdx, 1)
 
                             val animX by animateDpAsState(
                                 targetValue = cellDim * block.c,
@@ -404,6 +445,7 @@ fun BlockEscapeGameScreen(
                                 animationSpec = spring(stiffness = Spring.StiffnessMedium),
                                 label = "escape_block_scale"
                             )
+                            var dragAccum by remember(block.id, puzzle) { mutableFloatStateOf(0f) }
 
                             Box(
                                 modifier = Modifier
@@ -421,12 +463,76 @@ fun BlockEscapeGameScreen(
                                         color = if (isSelected) Color.White else Color.Black.copy(alpha = 0.2f),
                                         shape = RoundedCornerShape(10.dp)
                                     )
-                                    .clickable(enabled = !finished) { selectedId = block.id }
+                                    .pointerInput(block.id, finished, puzzle) {
+                                        if (finished) return@pointerInput
+                                        detectTapGestures { tapOffset ->
+                                            selectedId = block.id
+                                            val curIdx = blocks.indexOfFirst { it.id == block.id }
+                                            if (curIdx < 0) return@detectTapGestures
+                                            val canNeg = canMoveBlock(puzzle.gridSize, blocks, curIdx, -1)
+                                            val canPos = canMoveBlock(puzzle.gridSize, blocks, curIdx, 1)
+                                            val ratio = if (block.horizontal) {
+                                                tapOffset.x / size.width.toFloat().coerceAtLeast(1f)
+                                            } else {
+                                                tapOffset.y / size.height.toFloat().coerceAtLeast(1f)
+                                            }
+                                            when {
+                                                canNeg && !canPos -> stepBlock(block.id, -1)
+                                                canPos && !canNeg -> stepBlock(block.id, 1)
+                                                canNeg && canPos -> {
+                                                    if (ratio < 0.5f) stepBlock(block.id, -1) else stepBlock(block.id, 1)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    .pointerInput(block.id, finished, cellDimPx, puzzle) {
+                                        if (finished) return@pointerInput
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                selectedId = block.id
+                                                dragAccum = 0f
+                                            },
+                                            onDrag = { change, dragAmount ->
+                                                change.consume()
+                                                dragAccum += if (block.horizontal) dragAmount.x else dragAmount.y
+                                                val stepThreshold = cellDimPx * 0.52f
+                                                while (dragAccum >= stepThreshold) {
+                                                    if (stepBlock(block.id, 1)) {
+                                                        dragAccum -= cellDimPx
+                                                    } else {
+                                                        dragAccum = 0f
+                                                        break
+                                                    }
+                                                }
+                                                while (dragAccum <= -stepThreshold) {
+                                                    if (stepBlock(block.id, -1)) {
+                                                        dragAccum += cellDimPx
+                                                    } else {
+                                                        dragAccum = 0f
+                                                        break
+                                                    }
+                                                }
+                                            },
+                                            onDragEnd = { dragAccum = 0f },
+                                            onDragCancel = { dragAccum = 0f }
+                                        )
+                                    }
                                     .testTag("escape_block_${block.id}"),
                                 contentAlignment = Alignment.Center
                             ) {
+                                val label = when {
+                                    block.isTarget -> "ВЫХОД →"
+                                    block.horizontal && canNegHere && canPosHere -> "← · →"
+                                    block.horizontal && canNegHere -> "←"
+                                    block.horizontal && canPosHere -> "→"
+                                    block.horizontal -> "↔"
+                                    !block.horizontal && canNegHere && canPosHere -> "↑·↓"
+                                    !block.horizontal && canNegHere -> "↑"
+                                    !block.horizontal && canPosHere -> "↓"
+                                    else -> "↕"
+                                }
                                 Text(
-                                    text = if (block.isTarget) "ВЫХОД →" else if (block.horizontal) "↔" else "↕",
+                                    text = label,
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                     color = Color.White,
                                     maxLines = 1,

@@ -25,6 +25,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.PlayArrow
@@ -65,6 +68,9 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.icon
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.NeuroAmber
+import com.example.ui.theme.NeuroEmerald
+import com.example.ui.theme.NeuroIndigo
 import com.example.ui.theme.StarGold
 
 @Composable
@@ -72,6 +78,8 @@ fun HubScreen(
     hubState: HubUiState,
     onOpenGameLevels: (GameType) -> Unit,
     onPlayGameLevel: (GameType, Int) -> Unit,
+    onOpenDailyTraining: () -> Unit,
+    onOpenBlitzSurvival: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var selectedDomain by remember { mutableStateOf<CognitiveDomain?>(null) }
@@ -250,6 +258,148 @@ fun HubScreen(
                                 text = "Играть: ${quickPlayTarget.game.titleRu} (Ур.${quickPlayTarget.highestUnlockedLevel})"
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // Daily Modes: Тренировка дня & Блиц выживание
+        item {
+            val daily = hubState.dailyTrainingStatus
+            val bestBlitz = remember(hubState.blitzLeaderboard) {
+                hubState.blitzLeaderboard.maxOfOrNull { it.bestScore } ?: 0
+            }
+            val blitzDays = hubState.blitzLeaderboard.size
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 760.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable(onClick = onOpenDailyTraining)
+                        .border(
+                            1.2.dp,
+                            (if (daily.completedToday) NeuroEmerald else NeuroIndigo).copy(alpha = 0.42f),
+                            RoundedCornerShape(20.dp)
+                        )
+                        .testTag("mode_daily_training"),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(
+                                        (if (daily.completedToday) NeuroEmerald else NeuroIndigo).copy(alpha = 0.16f)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (daily.completedToday) Icons.Filled.CheckCircle else Icons.Filled.CalendarToday,
+                                    contentDescription = "Тренировка дня",
+                                    tint = if (daily.completedToday) NeuroEmerald else NeuroIndigo,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Surface(
+                                color = (if (daily.completedToday) NeuroEmerald else NeuroIndigo).copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = if (daily.completedToday) "Пройдена" else "4 этапа",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (daily.completedToday) NeuroEmerald else NeuroIndigo,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        AutoResizeText(
+                            text = "Тренировка дня",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        AutoResizeText(
+                            text = if (daily.currentStreak > 0) "Серия: ${daily.currentStreak} дн." else "4 игры на сегодня",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Card(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable(onClick = onOpenBlitzSurvival)
+                        .border(1.2.dp, NeuroAmber.copy(alpha = 0.42f), RoundedCornerShape(20.dp))
+                        .testTag("mode_blitz_survival"),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(NeuroAmber.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.EmojiEvents,
+                                    contentDescription = "Блиц-выживание",
+                                    tint = NeuroAmber,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Surface(
+                                color = NeuroAmber.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = if (bestBlitz > 0) "$bestBlitz" else "3 ♥",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = NeuroAmber,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                        AutoResizeText(
+                            text = "Блиц выживание",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        )
+                        AutoResizeText(
+                            text = if (blitzDays > 0) "Дней в рекордах: $blitzDays" else "Режим на выживание",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }

@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
@@ -78,6 +79,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.domain.model.BlitzDailyLeaderboardRow
 import com.example.domain.model.GameLevelStats
 import com.example.domain.model.GameType
 import com.example.domain.model.WeeklyDomainChartData
@@ -89,6 +91,8 @@ import com.example.ui.components.StarsRow
 import com.example.ui.components.icon
 import com.example.ui.components.levelTierLabel
 import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.NeuroAmber
+import com.example.ui.theme.NeuroEmerald
 import com.example.ui.theme.StarGold
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -346,6 +350,237 @@ fun StatsScreen(
 
         items(hubState.weeklyDomainCharts, key = { it.domain.id }) { chart ->
             DomainWeeklyImprovementCard(chart = chart)
+        }
+
+        item {
+            BlitzLeaderboardCard(rows = hubState.blitzLeaderboard)
+        }
+    }
+}
+
+@Composable
+private fun BlitzLeaderboardCard(rows: List<BlitzDailyLeaderboardRow>) {
+    val bestScore = rows.maxOfOrNull { it.bestScore } ?: 0
+    val bestRounds = rows.maxOfOrNull { it.bestRounds } ?: 0
+    val daysCount = rows.size
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, NeuroAmber.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+            .testTag("blitz_leaderboard_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(NeuroAmber.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.EmojiEvents,
+                        contentDescription = null,
+                        tint = NeuroAmber,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    AutoResizeText(
+                        text = "Таблица рекордов Блица",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    )
+                    AutoResizeText(
+                        text = "Статистика по дням участия (МСК)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        AutoResizeText("Рекорд", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AutoResizeText(
+                            "$bestScore",
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily, fontWeight = FontWeight.Bold),
+                            color = NeuroAmber
+                        )
+                    }
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        AutoResizeText("Макс. раунд", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AutoResizeText(
+                            "$bestRounds",
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily, fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        AutoResizeText("Дней", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        AutoResizeText(
+                            "$daysCount",
+                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily, fontWeight = FontWeight.Bold)
+                        )
+                    }
+                }
+            }
+
+            if (rows.isEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Сыграйте в режим «Блиц выживание» на главном экране — здесь появится таблица лучших результатов по дням участия.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            } else {
+                // Header Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("#", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
+                    AutoResizeText("Дата", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1.4f))
+                    AutoResizeText("Игр", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(0.6f))
+                    AutoResizeText("Раунд", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(0.7f))
+                    AutoResizeText("Счёт", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(0.9f))
+                }
+
+                rows.forEachIndexed { index, row ->
+                    val highlight = row.isOverallRecord || row.isToday
+                    Surface(
+                        color = when {
+                            row.isOverallRecord -> StarGold.copy(alpha = 0.14f)
+                            row.isToday -> NeuroEmerald.copy(alpha = 0.10f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = if (row.isOverallRecord) StarGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(24.dp),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Row(
+                                modifier = Modifier.weight(1.4f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                AutoResizeText(
+                                    text = row.displayDate,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal
+                                    ),
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (row.isToday) {
+                                    Surface(
+                                        color = NeuroEmerald.copy(alpha = 0.2f),
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "Сегодня",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = NeuroEmerald,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = "${row.attemptsCount}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(0.6f),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "${row.bestRounds} (×${row.bestCombo})",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(0.7f),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Text(
+                                text = "${row.bestScore}",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = if (row.isOverallRecord) StarGold else NeuroAmber,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.weight(0.9f),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
