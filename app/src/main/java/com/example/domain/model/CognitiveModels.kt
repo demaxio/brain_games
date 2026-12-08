@@ -114,7 +114,7 @@ enum class GameType(
         unlockOrder = 4
     ),
 
-    // --- UNLOCKABLE GAMES (#5..#42): dynamic progression starting at 30 stars (+30, +32, +34, ..., up to 2546) ---
+    // --- UNLOCKABLE GAMES (#5..#41): dynamic progression starting at 30 stars (+30, +32, +34, ..., up to 2442) ---
     PIPES(
         id = "pipes",
         titleRu = "Петли",
@@ -146,7 +146,7 @@ enum class GameType(
         rulesShortRu = "Находите и нажимайте числа строго по порядку от 1, удерживая взгляд в центре таблицы.",
         tutorialGoalRu = "Закройте все числа от 1 до конца за минимальное время без лишних ошибок.",
         tutorialControlRu = "Нажимайте клетки с числами по возрастанию: 1, 2, 3 и далее.",
-        tutorialTipRu = "Смотрите на центральную точку таблицы и ищите числа боковым зрением — скорость вырастет вдвое.",
+        tutorialTipRu = "Удерживайте взгляд в центральной области поля и ищите числа боковым зрением — скорость вырастет вдвое.",
         domain = CognitiveDomain.ATTENTION,
         requiredStarsToUnlock = 96,
         unlockOrder = 7
@@ -223,18 +223,6 @@ enum class GameType(
         requiredStarsToUnlock = 342,
         unlockOrder = 13
     ),
-    NONOGRAM(
-        id = "nonogram",
-        titleRu = "Нонограммы",
-        subtitleRu = "Японский кроссворд",
-        rulesShortRu = "Закрашивайте клетки сетки по числовым подсказкам слева и сверху, чтобы открыть рисунок.",
-        tutorialGoalRu = "Заполните клетки так, чтобы длины непрерывных групп совпадали со всеми числами строк и столбцов.",
-        tutorialControlRu = "Нажмите на клетку, чтобы закрасить её. Переключатель «✕» ставит пометки пустых клеток.",
-        tutorialTipRu = "Начинайте со строк и столбцов с самыми большими числами или нулями — они определяются первыми.",
-        domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 390,
-        unlockOrder = 14
-    ),
     BLOCK_ESCAPE(
         id = "block_escape",
         titleRu = "Побег",
@@ -244,8 +232,8 @@ enum class GameType(
         tutorialControlRu = "Перетаскивайте любой блок пальцем вдоль его оси или нажимайте на нужную сторону блока для быстрого сдвига.",
         tutorialTipRu = "Определите, какой блок мешает выходу, и освобождайте ему место шаг за шагом.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 440,
-        unlockOrder = 15
+        requiredStarsToUnlock = 390,
+        unlockOrder = 14
     ),
     ROPE_UNTANGLE(
         id = "rope_untangle",
@@ -256,8 +244,8 @@ enum class GameType(
         tutorialControlRu = "Перетаскивайте круглые узлы пальцем в свободные области поля.",
         tutorialTipRu = "Сначала разведите узлы с наибольшим числом красных пересечений к краям.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 492,
-        unlockOrder = 16
+        requiredStarsToUnlock = 440,
+        unlockOrder = 15
     ),
     MEMORY_TRAIL(
         id = "memory_trail",
@@ -268,8 +256,8 @@ enum class GameType(
         tutorialControlRu = "Дождитесь завершения показа следа и нажимайте клетки маршрута по порядку от 1 до конца.",
         tutorialTipRu = "Мысленно разбивайте длинный маршрут на простые геометрические повороты.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 546,
-        unlockOrder = 17
+        requiredStarsToUnlock = 492,
+        unlockOrder = 16
     ),
     TRACK_TARGETS(
         id = "track_targets",
@@ -280,8 +268,8 @@ enum class GameType(
         tutorialControlRu = "После остановки сфер нажмите на те из них, которые светились в начале раунда.",
         tutorialTipRu = "Держите в фокусе условный треугольник или центр масс между нужными сферами, а не каждую по отдельности.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 602,
-        unlockOrder = 18
+        requiredStarsToUnlock = 546,
+        unlockOrder = 17
     ),
     TANGRAM(
         id = "tangram",
@@ -292,8 +280,8 @@ enum class GameType(
         tutorialControlRu = "Выберите фигуру внизу (нажмите кнопку поворота при необходимости) и коснитесь клетки силуэта для установки. Повторное нажатие на поставленную фигуру снимает её.",
         tutorialTipRu = "Начинайте размещение с самых крупных и несимметричных фигур.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 660,
-        unlockOrder = 19
+        requiredStarsToUnlock = 602,
+        unlockOrder = 18
     ),
     BOUNCING_BALLS(
         id = "bouncing_balls",
@@ -304,8 +292,8 @@ enum class GameType(
         tutorialControlRu = "Прочитайте задание вверху («Выше всех» или «Ниже всех») и нажмите на соответствующий цветной шар внизу.",
         tutorialTipRu = "Следите за верхней точкой траектории — разница заметнее всего именно в пике прыжка.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 720,
-        unlockOrder = 20
+        requiredStarsToUnlock = 660,
+        unlockOrder = 19
     ),
     MAHJONG(
         id = "mahjong",
@@ -316,8 +304,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите последовательно на две доступные фишки с одинаковым символом и номером.",
         tutorialTipRu = "В первую очередь снимайте верхние слои и крайние фишки, блокирующие остальные.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 782,
-        unlockOrder = 21
+        requiredStarsToUnlock = 720,
+        unlockOrder = 20
     ),
     SHIKAKU(
         id = "shikaku",
@@ -328,8 +316,8 @@ enum class GameType(
         tutorialControlRu = "Проведите пальцем от одного угла прямоугольника к противоположному. Нажмите на готовый прямоугольник, чтобы удалить его.",
         tutorialTipRu = "Числа в углах и простые числа вроде 5 или 7 часто имеют только один вариант формы.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 846,
-        unlockOrder = 22
+        requiredStarsToUnlock = 782,
+        unlockOrder = 21
     ),
     MENTAL_CHAIN(
         id = "mental_chain",
@@ -340,8 +328,8 @@ enum class GameType(
         tutorialControlRu = "Запоминайте стартовое число, выполняйте каждое действие в уме и выберите итог в конце цепочки.",
         tutorialTipRu = "Проговаривайте промежуточную сумму после каждого шага про себя — так она не стирается следующим знаком.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 912,
-        unlockOrder = 23
+        requiredStarsToUnlock = 846,
+        unlockOrder = 22
     ),
     MOLECULES(
         id = "molecules",
@@ -352,8 +340,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите на одну молекулу, затем на соседнюю по строке или столбцу: 1 клик — одинарная связь, 2 — двойная, 3 — сброс.",
         tutorialTipRu = "Угловые молекулы со значением 4 сразу требуют по две связи к каждому из двух соседей.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 980,
-        unlockOrder = 24
+        requiredStarsToUnlock = 912,
+        unlockOrder = 23
     ),
     STROOP_SPRINT(
         id = "stroop_sprint",
@@ -364,8 +352,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите кнопку с названием цвета чернил, не поддаваясь значению написанного слова.",
         tutorialTipRu = "Смотрите на одну букву в центре слова — так мозг меньше читает текст.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 1050,
-        unlockOrder = 25
+        requiredStarsToUnlock = 980,
+        unlockOrder = 24
     ),
     ODD_ONE_OUT(
         id = "odd_one_out",
@@ -376,8 +364,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите на плитку, которая отличается от всех остальных.",
         tutorialTipRu = "Сканируйте сетку построчно или расфокусированным взглядом — отличие вспыхивает само.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 1122,
-        unlockOrder = 26
+        requiredStarsToUnlock = 1050,
+        unlockOrder = 25
     ),
     LOGIC_SCALES(
         id = "logic_scales",
@@ -388,8 +376,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите кнопку «Левая тяжелее», «Равны» или «Правая тяжелее».",
         tutorialTipRu = "Сравнивайте разницы чисел или сокращайте одинаковые слагаемые, не пересчитывая всё до конца.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 1196,
-        unlockOrder = 27
+        requiredStarsToUnlock = 1122,
+        unlockOrder = 26
     ),
     SEQUENCE_MEMORY(
         id = "sequence_memory",
@@ -400,8 +388,8 @@ enum class GameType(
         tutorialControlRu = "Дождитесь показа импульсов и нажимайте плитки в том же порядке.",
         tutorialTipRu = "Проговаривайте позиции вслух или про себя по ритму.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 1272,
-        unlockOrder = 28
+        requiredStarsToUnlock = 1196,
+        unlockOrder = 27
     ),
     ZONE_HOLD(
         id = "zone_hold",
@@ -412,8 +400,8 @@ enum class GameType(
         tutorialControlRu = "Перемещайте маркер касанием/перетаскиванием по арене или плавным джойстиком внизу экрана.",
         tutorialTipRu = "Предвосхищайте плавные повороты цели, удерживая маркер ближе к центру светящегося круга.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 1350,
-        unlockOrder = 29
+        requiredStarsToUnlock = 1272,
+        unlockOrder = 28
     ),
     COUNT_TARGETS(
         id = "count_targets",
@@ -424,8 +412,8 @@ enum class GameType(
         tutorialControlRu = "Сосчитайте все экземпляры образца сверху и выберите правильное число внизу.",
         tutorialTipRu = "Считайте группами по 2–3 фигуры сверху вниз, чтобы не сбиться.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 1430,
-        unlockOrder = 30
+        requiredStarsToUnlock = 1350,
+        unlockOrder = 29
     ),
     NUMBER_SEQUENCE(
         id = "number_sequence",
@@ -436,8 +424,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите на один из четырёх вариантов числа в нижней панели.",
         tutorialTipRu = "Проверьте разность между соседними числами — в 80% случаев закономерность видна сразу.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 1512,
-        unlockOrder = 31
+        requiredStarsToUnlock = 1430,
+        unlockOrder = 30
     ),
     QUICK_COMPARE(
         id = "quick_compare",
@@ -448,8 +436,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите кнопку «<», «=» или «>» между двумя выражениями.",
         tutorialTipRu = "Приблизительная оценка порядка чисел часто быстрее точного умножения.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 1596,
-        unlockOrder = 32
+        requiredStarsToUnlock = 1512,
+        unlockOrder = 31
     ),
     NUMBER_FLASH(
         id = "number_flash",
@@ -460,8 +448,8 @@ enum class GameType(
         tutorialControlRu = "После скрытия кода наберите его на цифровой клавиатуре и подтвердите.",
         tutorialTipRu = "Группируйте длинные коды по 2–3 цифры (например, 48-15-9).",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 1682,
-        unlockOrder = 33
+        requiredStarsToUnlock = 1596,
+        unlockOrder = 32
     ),
     AGILITY_CATCH(
         id = "agility_catch",
@@ -472,8 +460,8 @@ enum class GameType(
         tutorialControlRu = "Быстро нажимайте на появляющиеся целевые круги на поле.",
         tutorialTipRu = "Удерживайте взгляд в центре арены, чтобы одинаково быстро реагировать на все края.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 1770,
-        unlockOrder = 34
+        requiredStarsToUnlock = 1682,
+        unlockOrder = 33
     ),
     SYMBOL_HUNTER(
         id = "symbol_hunter",
@@ -484,8 +472,8 @@ enum class GameType(
         tutorialControlRu = "Нажимайте на совпадающие с образцом плитки поля.",
         tutorialTipRu = "Ориентируйтесь на ключевую форму контура, чтобы не перепутать похожие значки.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 1860,
-        unlockOrder = 35
+        requiredStarsToUnlock = 1770,
+        unlockOrder = 34
     ),
     GRID_MEMORY(
         id = "grid_memory",
@@ -496,8 +484,8 @@ enum class GameType(
         tutorialControlRu = "Когда подсветка погаснет, коснитесь нужных клеток и нажмите «Проверить».",
         tutorialTipRu = "Представляйте клетки как единый силуэт или созвездие.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 1952,
-        unlockOrder = 36
+        requiredStarsToUnlock = 1860,
+        unlockOrder = 35
     ),
     CIRCUIT_LINK(
         id = "circuit_link",
@@ -508,8 +496,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите на любой сегмент сети, чтобы повернуть его на 90°.",
         tutorialTipRu = "Выстраивайте цепь поэтапно от источника к приёмнику.",
         domain = CognitiveDomain.LOGIC,
-        requiredStarsToUnlock = 2046,
-        unlockOrder = 37
+        requiredStarsToUnlock = 1952,
+        unlockOrder = 36
     ),
     FAST_SORT(
         id = "fast_sort",
@@ -520,8 +508,8 @@ enum class GameType(
         tutorialControlRu = "Касайтесь плиток в порядке возрастания чисел.",
         tutorialTipRu = "Пока нажимаете текущее число, боковым зрением уже ищите следующее.",
         domain = CognitiveDomain.SPEED,
-        requiredStarsToUnlock = 2142,
-        unlockOrder = 38
+        requiredStarsToUnlock = 2046,
+        unlockOrder = 37
     ),
     REFLEX_SIGNAL(
         id = "reflex_signal",
@@ -532,8 +520,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите на центральный индикатор сразу после появления зелёного сигнала «ЖМИ!».",
         tutorialTipRu = "Не торопитесь на жёлтый или красный цвет — фальстарт снижает рейтинг.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 2240,
-        unlockOrder = 39
+        requiredStarsToUnlock = 2142,
+        unlockOrder = 38
     ),
     SHADOW_MATCH(
         id = "shadow_match",
@@ -544,8 +532,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите на правильный вариант тени в нижней части экрана.",
         tutorialTipRu = "Проверяйте положение выступающих углов относительно центра фигуры.",
         domain = CognitiveDomain.ATTENTION,
-        requiredStarsToUnlock = 2340,
-        unlockOrder = 40
+        requiredStarsToUnlock = 2240,
+        unlockOrder = 39
     ),
     MISSING_ITEM(
         id = "missing_item",
@@ -556,8 +544,8 @@ enum class GameType(
         tutorialControlRu = "После исчезновения одного предмета выберите его среди предложенных вариантов.",
         tutorialTipRu = "Связывайте символы в короткую историю, чтобы сразу заметить пробел.",
         domain = CognitiveDomain.MEMORY,
-        requiredStarsToUnlock = 2442,
-        unlockOrder = 41
+        requiredStarsToUnlock = 2340,
+        unlockOrder = 40
     ),
     ORBIT_TAP(
         id = "orbit_tap",
@@ -568,8 +556,8 @@ enum class GameType(
         tutorialControlRu = "Нажмите большую кнопку «ИМПУЛЬС» внизу в нужную долю секунды.",
         tutorialTipRu = "Ловите ритм вращения и нажимайте за мгновение до входа маркера в зону.",
         domain = CognitiveDomain.AGILITY,
-        requiredStarsToUnlock = 2546,
-        unlockOrder = 42
+        requiredStarsToUnlock = 2442,
+        unlockOrder = 41
     );
 
     companion object {

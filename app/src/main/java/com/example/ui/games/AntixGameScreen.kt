@@ -77,12 +77,23 @@ private fun createInitialGrid(): IntArray {
 }
 
 private fun createInitialOrbs(level: Int): List<AntixOrb> {
-    val count = (1 + (level - 1) / 8).coerceAtMost(6)
-    val baseSpeed = (0.23f + level * 0.0038f).coerceAtMost(0.43f)
+    val count = when {
+        level <= 8 -> 1
+        level <= 16 -> 2
+        level <= 26 -> 3
+        level <= 34 -> 4
+        level <= 42 -> 5
+        else -> 6
+    }
+    val baseSpeed = when {
+        level <= 16 -> 0.22f + level * 0.003f
+        level <= 34 -> 0.29f + (level - 16) * 0.0035f
+        else -> (0.37f + (level - 34) * 0.004f).coerceAtMost(0.46f)
+    }
     val rng = Random(level * 631 + 11)
     return List(count) { i ->
-        val isFastOrb = level >= 14 && i == count - 1
-        val spd = if (isFastOrb) baseSpeed * 1.38f else baseSpeed
+        val isFastOrb = (level >= 17 && i == count - 1) || (level >= 35 && i == count - 2)
+        val spd = if (isFastOrb) baseSpeed * 1.40f else baseSpeed
         val sx = if (rng.nextBoolean()) spd else -spd
         val sy = if (rng.nextBoolean()) spd else -spd
         AntixOrb(
@@ -97,10 +108,10 @@ private fun createInitialOrbs(level: Int): List<AntixOrb> {
 
 private fun createHazardMines(level: Int, runKey: Int): Set<Pair<Int, Int>> {
     if (level < 10) return emptySet()
-    val count = when (level) {
-        in 10..20 -> 2
-        in 21..35 -> 3
-        else -> 4
+    val count = when {
+        level <= 16 -> 1
+        level <= 34 -> 3
+        else -> 5
     }
     val rng = Random(level * 919 + runKey * 37)
     val mines = mutableSetOf<Pair<Int, Int>>()

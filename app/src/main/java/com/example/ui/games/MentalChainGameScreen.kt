@@ -62,20 +62,21 @@ private data class ChainRound(
 )
 
 private fun buildChainRound(level: Int, roundIdx: Int, runKey: Int): ChainRound {
-    val stepsCount = when (level) {
-        in 1..10 -> 3
-        in 11..25 -> 4
-        in 26..40 -> 5
-        else -> 6
+    val stepsCount = when {
+        level <= 10 -> 3
+        level <= 16 -> 4
+        level <= 34 -> 5
+        else -> 6 + (level - 35) / 8
     }
     val rng = Random(level * 6101 + roundIdx * 139 + runKey * 41)
-    var value = rng.nextInt(5, 18 + level / 2)
+    var value = rng.nextInt(5, 16 + level / 2)
     val start = value
     val ops = mutableListOf<String>()
 
     repeat(stepsCount) { step ->
-        val allowMul = level >= 6 && step > 0 && value in 2..16 && rng.nextInt(4) == 0
-        val allowDiv = level >= 12 && value >= 8 && listOf(2, 3, 4).any { value % it == 0 } && rng.nextInt(4) == 0
+        val mulChance = if (level >= 35) 3 else 4
+        val allowMul = level >= 6 && step > 0 && value in 2..16 && rng.nextInt(mulChance) == 0
+        val allowDiv = level >= 14 && value >= 8 && listOf(2, 3, 4).any { value % it == 0 } && rng.nextInt(mulChance) == 0
         when {
             allowDiv -> {
                 val divisors = listOf(2, 3, 4).filter { value % it == 0 }
@@ -124,8 +125,16 @@ fun MentalChainGameScreen(
 ) {
     val game = GameType.MENTAL_CHAIN
     val accent = game.domain.accentColor
-    val totalChains = if (level <= 14) 3 else 4
-    val stepDelayMs = (1_450L - level * 13L).coerceAtLeast(880L)
+    val totalChains = when {
+        level <= 16 -> 3
+        level <= 34 -> 4
+        else -> 5
+    }
+    val stepDelayMs = when {
+        level <= 16 -> 1_500L - level * 15L
+        level <= 34 -> 1_220L - (level - 16) * 14L
+        else -> (920L - (level - 34) * 15L).coerceAtLeast(680L)
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var chainIdx by remember(level, runKey) { mutableIntStateOf(1) }

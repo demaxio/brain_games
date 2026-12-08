@@ -65,18 +65,21 @@ private data class MotSphere(
 )
 
 private fun buildMotRound(level: Int, round: Int, runKey: Int): List<MotSphere> {
-    val totalCount = when (level) {
-        in 1..10 -> 6
-        in 11..24 -> 8
-        in 25..38 -> 10
-        else -> 12
+    val totalCount = when {
+        level <= 16 -> 6 + level / 9
+        level <= 34 -> 8 + (level - 17) / 9
+        else -> 12 + (level - 35) / 8
     }
-    val targetCount = when (level) {
-        in 1..8 -> 2
-        in 9..26 -> 3
-        else -> 4
+    val targetCount = when {
+        level <= 16 -> 2
+        level <= 34 -> 3
+        else -> if (level <= 42) 4 else 5
     }
-    val speed = (0.0085f + level * 0.00018f + round * 0.0008f).coerceAtMost(0.020f)
+    val speed = when {
+        level <= 16 -> 0.0085f + level * 0.00018f + round * 0.0006f
+        level <= 34 -> 0.0125f + (level - 16) * 0.0002f + round * 0.0008f
+        else -> (0.0170f + (level - 34) * 0.00025f + round * 0.001f).coerceAtMost(0.025f)
+    }
     val rng = Random(level * 4127 + round * 97 + runKey * 31)
     val list = mutableListOf<MotSphere>()
     repeat(totalCount) { idx ->
@@ -115,7 +118,11 @@ fun TrackTargetsGameScreen(
 ) {
     val game = GameType.TRACK_TARGETS
     val accent = game.domain.accentColor
-    val totalRounds = if (level <= 15) 3 else if (level <= 35) 4 else 5
+    val totalRounds = when {
+        level <= 16 -> 3
+        level <= 34 -> 4
+        else -> 5
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(1) }

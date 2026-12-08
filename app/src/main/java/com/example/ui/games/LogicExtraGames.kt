@@ -63,8 +63,16 @@ fun LogicScalesGameScreen(
 ) {
     val game = GameType.LOGIC_SCALES
     val accent = game.domain.accentColor
-    val totalRounds = (6 + level / 8).coerceAtMost(12)
-    val timeLimitMs = (36_000L - level * 200L).coerceAtLeast(20_000L)
+    val totalRounds = when {
+        level <= 16 -> 6 + level / 8
+        level <= 34 -> 8 + (level - 16) / 6
+        else -> 11 + (level - 34) / 10
+    }
+    val timeLimitMs = when {
+        level <= 16 -> 36_000L - level * 200L
+        level <= 34 -> 30_000L - (level - 16) * 250L
+        else -> (24_000L - (level - 34) * 250L).coerceAtLeast(19_000L)
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -77,30 +85,59 @@ fun LogicScalesGameScreen(
 
     val (leftLabel, rightLabel, correctRel) = remember(level, runKey, round) {
         val rng = Random(level * 919 + round * 37 + runKey * 13)
-        fun makeExpr(): Pair<String, Int> {
-            return if (level <= 15) {
-                val a = rng.nextInt(3, 18 + level)
-                val b = rng.nextInt(2, 15 + level)
-                if (rng.nextBoolean()) "$a + $b" to (a + b)
-                else {
-                    val hi = maxOf(a, b) + 3
-                    val lo = minOf(a, b)
-                    "$hi − $lo" to (hi - lo)
+        fun makeExpr(tierOverride: Int = level): Pair<String, Int> {
+            return when {
+                tierOverride <= 16 -> {
+                    val a = rng.nextInt(3, 18 + level)
+                    val b = rng.nextInt(2, 15 + level)
+                    if (rng.nextBoolean()) "$a + $b" to (a + b)
+                    else {
+                        val hi = maxOf(a, b) + 3
+                        val lo = minOf(a, b)
+                        "$hi − $lo" to (hi - lo)
+                    }
                 }
-            } else {
-                val a = rng.nextInt(2, 11)
-                val b = rng.nextInt(2, 10)
-                val c = rng.nextInt(1, 15)
-                if (rng.nextBoolean()) "$a × $b + $c" to (a * b + c)
-                else "$a × $b" to (a * b)
+                tierOverride <= 34 -> {
+                    val a = rng.nextInt(2, 10)
+                    val b = rng.nextInt(2, 9)
+                    val c = rng.nextInt(1, 14)
+                    if (rng.nextBoolean()) "$a × $b + $c" to (a * b + c)
+                    else "$a × $b" to (a * b)
+                }
+                else -> {
+                    val a = rng.nextInt(4, 13)
+                    val b = rng.nextInt(3, 12)
+                    val c = rng.nextInt(2, 18)
+                    if (rng.nextBoolean()) "$a × $b + $c" to (a * b + c)
+                    else "$a × $b − $c" to (a * b - c)
+                }
             }
         }
         val (lStr, lVal) = makeExpr()
         val (rStr, rVal) = if (rng.nextFloat() < 0.25f) {
-            val a = lVal / 2
-            val b = lVal - a
-            "$a + $b" to lVal
-        } else makeExpr()
+            if (level >= 35) {
+                val c = rng.nextInt(2, 12)
+                val target = lVal - c
+                val a = rng.nextInt(2, 10)
+                val b = target / a
+                val rem = lVal - a * b
+                if (rem >= 0) "$a × $b + $rem" to lVal else "$a × $b − ${-rem}" to lVal
+            } else {
+                val a = lVal / 2
+                val b = lVal - a
+                "$a + $b" to lVal
+            }
+        } else {
+            val cand = makeExpr()
+            if (level >= 35 && kotlin.math.abs(cand.second - lVal) > 6) {
+                val nudge = rng.nextInt(-3, 4)
+                val target = (lVal + nudge).coerceAtLeast(6)
+                val a = rng.nextInt(3, 10)
+                val b = (target / a).coerceAtLeast(2)
+                val rem = target - a * b
+                if (rem >= 0) "$a × $b + $rem" to target else "$a × $b − ${-rem}" to target
+            } else cand
+        }
         val rel = when {
             lVal > rVal -> ">"
             lVal < rVal -> "<"
@@ -283,7 +320,11 @@ fun NumberSequenceGameScreen(
 ) {
     val game = GameType.NUMBER_SEQUENCE
     val accent = game.domain.accentColor
-    val totalRounds = (5 + level / 10).coerceAtMost(10)
+    val totalRounds = when {
+        level <= 16 -> 5 + level / 10
+        level <= 34 -> 7 + (level - 16) / 10
+        else -> 9 + (level - 34) / 10
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -295,45 +336,69 @@ fun NumberSequenceGameScreen(
 
     val (seqDisplay, answer, options) = remember(level, runKey, round) {
         val rng = Random(level * 1423 + round * 61 + runKey * 17)
-        val len = 5
-        val seq = when ((level + round) % 4) {
-            0 -> {
+        val len = if (level <= 34) 5 else 6
+        val seq = when {
+            level <= 16 -> {
                 val start = rng.nextInt(1, 15 + level)
-                val step = rng.nextInt(2, 6 + level / 5)
+                val step = rng.nextInt(2, 6 + level / 4)
                 List(len) { start + it * step }
             }
-            1 -> {
-                val start = rng.nextInt(2, 12)
-                var cur = start
-                val baseStep = rng.nextInt(1, 4)
-                List(len) { idx ->
-                    if (idx == 0) cur else {
-                        cur += baseStep * idx
-                        cur
-                    }
+            level <= 34 -> when ((level + round) % 3) {
+                0 -> {
+                    val start = rng.nextInt(2, 14)
+                    var cur = start
+                    val baseStep = rng.nextInt(2, 5)
+                    List(len) { idx -> if (idx == 0) cur else { cur += baseStep * idx; cur } }
+                }
+                1 -> {
+                    val a = rng.nextInt(2, 7)
+                    val b = rng.nextInt(3, 9)
+                    val list = mutableListOf(a, b)
+                    while (list.size < len) list.add(list[list.size - 1] + list[list.size - 2])
+                    list
+                }
+                else -> {
+                    val base = rng.nextInt(2, 6)
+                    val list = mutableListOf(base)
+                    while (list.size < len) list.add(list.last() * 2 + 1)
+                    list
                 }
             }
-            2 -> {
-                val a = rng.nextInt(1, 6)
-                val b = rng.nextInt(2, 8)
-                val list = mutableListOf(a, b)
-                while (list.size < len) list.add(list[list.size - 1] + list[list.size - 2])
-                list
-            }
-            else -> {
-                val base = rng.nextInt(2, 6)
-                val mult = if (level < 25) 2 else 3
-                val list = mutableListOf(base)
-                while (list.size < len) list.add(list.last() * mult + (if (level > 20) 1 else 0))
-                list
+            else -> when ((level + round) % 3) {
+                0 -> {
+                    // Alternating dual-step progression
+                    var cur = rng.nextInt(3, 15)
+                    val s1 = rng.nextInt(3, 9)
+                    val s2 = rng.nextInt(6, 14)
+                    List(len) { idx ->
+                        if (idx == 0) cur else {
+                            cur += if (idx % 2 == 1) s1 else s2
+                            cur
+                        }
+                    }
+                }
+                1 -> {
+                    val a = rng.nextInt(2, 9)
+                    val b = rng.nextInt(4, 12)
+                    val list = mutableListOf(a, b)
+                    while (list.size < len) list.add(list[list.size - 1] + list[list.size - 2] + 1)
+                    list
+                }
+                else -> {
+                    val base = rng.nextInt(2, 5)
+                    val list = mutableListOf(base)
+                    while (list.size < len) list.add(list.last() * 3 - 1)
+                    list
+                }
             }
         }
-        val missingIdx = if (level <= 15) len - 1 else rng.nextInt(1, len)
+        val missingIdx = if (level <= 16) len - 1 else rng.nextInt(1, len)
         val ans = seq[missingIdx]
         val display = seq.mapIndexed { idx, v -> if (idx == missingIdx) "?" else "$v" }.joinToString("  •  ")
         val wrong = mutableSetOf<Int>()
+        val spreads = if (level >= 35) listOf(-4, -3, -2, -1, 1, 2, 3, 4) else listOf(-6, -4, -2, -1, 1, 2, 4, 6, 8)
         while (wrong.size < 3) {
-            val cand = ans + listOf(-6, -4, -2, -1, 1, 2, 4, 6, 8)[rng.nextInt(9)]
+            val cand = ans + spreads[rng.nextInt(spreads.size)]
             if (cand != ans && cand > 0) wrong.add(cand)
         }
         Triple(display, ans, (wrong.toList() + ans).shuffled(rng))
@@ -471,10 +536,11 @@ private fun rotateMask(mask: Int): Int {
 }
 
 private fun buildCircuitLevel(level: Int): Triple<Int, List<PipeTile>, Pair<Int, Int>> {
-    val size = when (level) {
-        in 1..15 -> 3
-        in 16..35 -> 4
-        else -> 5
+    val size = when {
+        level <= 10 -> 3
+        level <= 16 -> 4
+        level <= 34 -> 5
+        else -> 6
     }
     val rng = Random(level * 2713 + 7)
     // Carve guaranteed path from (0,0) to (size-1, size-1)

@@ -56,8 +56,16 @@ fun QuickCompareGameScreen(
 ) {
     val game = GameType.QUICK_COMPARE
     val accent = game.domain.accentColor
-    val totalRounds = (10 + level / 5).coerceAtMost(20)
-    val timeLimitMs = (30_000L - level * 200L).coerceAtLeast(18_000L)
+    val totalRounds = when {
+        level <= 16 -> 10 + level / 6
+        level <= 34 -> 14 + (level - 16) / 6
+        else -> 18 + (level - 34) / 8
+    }
+    val timeLimitMs = when {
+        level <= 16 -> 30_000L - level * 200L
+        level <= 34 -> 25_000L - (level - 16) * 200L
+        else -> (20_000L - (level - 34) * 200L).coerceAtLeast(16_000L)
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -70,10 +78,45 @@ fun QuickCompareGameScreen(
 
     val (leftText, rightText, rel) = remember(level, runKey, round) {
         val rng = Random(level * 2707 + round * 31 + runKey * 19)
-        val a = rng.nextInt(10, 40 + level * 4)
-        val b = if (rng.nextFloat() < 0.22f) a else (a + rng.nextInt(-12, 13)).coerceAtLeast(1)
-        val lStr = if (level > 20 && rng.nextBoolean()) "${a / 2} + ${a - a / 2}" else "$a"
-        val rStr = if (level > 30 && rng.nextBoolean()) "${b + 5} − 5" else "$b"
+        val a = when {
+            level <= 16 -> rng.nextInt(10, 45 + level * 2)
+            level <= 34 -> rng.nextInt(25, 90 + level * 2)
+            else -> rng.nextInt(30, 140 + level * 2)
+        }
+        val deltaRange = when {
+            level <= 16 -> 12
+            level <= 34 -> 7
+            else -> 4
+        }
+        val b = if (rng.nextFloat() < 0.25f) a else (a + rng.nextInt(-deltaRange, deltaRange + 1)).coerceAtLeast(1)
+
+        fun formatSide(v: Int): String = when {
+            level <= 16 -> "$v"
+            level <= 34 -> if (rng.nextBoolean()) {
+                val p = rng.nextInt(3, (v - 2).coerceAtLeast(4))
+                "$p + ${v - p}"
+            } else {
+                val extra = rng.nextInt(3, 14)
+                "${v + extra} − $extra"
+            }
+            else -> {
+                if (v >= 16 && rng.nextInt(3) != 0) {
+                    val f1 = rng.nextInt(3, 9)
+                    val f2 = (v / f1).coerceAtLeast(2)
+                    val rem = v - f1 * f2
+                    when {
+                        rem == 0 -> "$f1 × $f2"
+                        rem > 0 -> "$f1 × $f2 + $rem"
+                        else -> "$f1 × $f2 − ${-rem}"
+                    }
+                } else {
+                    val extra = rng.nextInt(6, 22)
+                    "${v + extra} − $extra"
+                }
+            }
+        }
+        val lStr = formatSide(a)
+        val rStr = formatSide(b)
         val sign = when {
             a > b -> ">"
             a < b -> "<"
@@ -225,15 +268,31 @@ fun FastSortGameScreen(
 ) {
     val game = GameType.FAST_SORT
     val accent = game.domain.accentColor
-    val gridSize = if (level <= 18) 3 else 4
+    val gridSize = when {
+        level <= 16 -> 3
+        level <= 34 -> 4
+        else -> 5
+    }
     val totalCount = gridSize * gridSize
-    val timeLimitMs = (24_000L + (if (gridSize == 4) 8_000L else 0L) - level * 150L).coerceAtLeast(16_000L)
+    val timeLimitMs = when {
+        level <= 16 -> 24_000L - level * 250L
+        level <= 34 -> 27_000L - (level - 16) * 250L
+        else -> (30_000L - (level - 34) * 300L).coerceAtLeast(24_000L)
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val sortedValues = remember(level, runKey) {
         val rng = Random(level * 3907 + runKey * 23)
-        val base = if (level <= 15) 1 else rng.nextInt(10, 40)
-        val step = if (level <= 25) 1 else rng.nextInt(2, 5)
+        val base = when {
+            level <= 16 -> 1
+            level <= 34 -> rng.nextInt(10, 40)
+            else -> rng.nextInt(18, 65)
+        }
+        val step = when {
+            level <= 16 -> 1
+            level <= 34 -> rng.nextInt(2, 5)
+            else -> rng.nextInt(3, 8)
+        }
         List(totalCount) { base + it * step }
     }
     val boardValues = remember(sortedValues) { sortedValues.shuffled(Random(level * 101 + runKey)) }

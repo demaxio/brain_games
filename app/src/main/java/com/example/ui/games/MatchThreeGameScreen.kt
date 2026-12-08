@@ -167,15 +167,19 @@ private fun hasAnyValidSwap(board: IntArray, ice: IntArray, size: Int): Boolean 
 private fun generateInitialIce(level: Int, size: Int, rng: Random): IntArray {
     val ice = IntArray(size * size)
     if (level < 4) return ice
-    val count = when (level) {
-        in 4..10 -> 4
-        in 11..22 -> 6
-        in 23..35 -> 8
-        else -> 10
+    val count = when {
+        level <= 10 -> 3
+        level <= 16 -> 5
+        level <= 34 -> 8 + (level - 17) / 6
+        else -> 12 + (level - 35) / 4
     }
     val candidates = (size until size * size).shuffled(rng)
     for (idx in candidates.take(count)) {
-        ice[idx] = if (level >= 16 && rng.nextInt(3) == 0) 2 else 1
+        ice[idx] = when {
+            level >= 35 -> if (rng.nextInt(2) == 0) 2 else 1
+            level >= 17 -> if (rng.nextInt(3) == 0) 2 else 1
+            else -> 1
+        }
     }
     return ice
 }
@@ -183,10 +187,10 @@ private fun generateInitialIce(level: Int, size: Int, rng: Random): IntArray {
 private fun generateMatch3Board(size: Int, numColors: Int, level: Int, ice: IntArray, rng: Random): IntArray {
     val board = IntArray(size * size)
     val cratePositions = if (level >= 10) {
-        val count = when (level) {
-            in 10..20 -> 2
-            in 21..35 -> 3
-            else -> 4
+        val count = when {
+            level <= 16 -> 1
+            level <= 34 -> 3
+            else -> 5
         }
         (0 until size * size)
             .filter { idx ->
@@ -257,15 +261,22 @@ fun MatchThreeGameScreen(
 ) {
     val game = GameType.MATCH_THREE
     val accent = game.domain.accentColor
-    val gridSize = when (level) {
-        in 1..15 -> 6
-        in 16..35 -> 7
+    val gridSize = when {
+        level <= 16 -> 6
+        level <= 34 -> 7
         else -> 8
     }
-    val numColors = if (level <= 20) 5 else 6
-    val extraMoves = (if (level >= 4) 3 else 0) + (if (level >= 10) 2 else 0)
-    val maxMoves = (18 + level / 4 + extraMoves).coerceAtMost(32)
-    val targetScore = 360 + level * 42
+    val numColors = if (level <= 16) 5 else 6
+    val maxMoves = when {
+        level <= 16 -> 18 + level / 4
+        level <= 34 -> 22 + (level - 16) / 5
+        else -> 25 + (level - 34) / 4
+    }
+    val targetScore = when {
+        level <= 16 -> 360 + level * 35
+        level <= 34 -> 950 + (level - 16) * 50
+        else -> 1950 + (level - 34) * 70
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val rng = remember(level, runKey) { Random(level * 2749 + runKey * 61) }

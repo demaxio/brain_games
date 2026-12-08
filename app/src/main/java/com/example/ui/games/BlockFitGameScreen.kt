@@ -68,7 +68,7 @@ private data class FitPiece(
     val cols: Int get() = (cells.maxOfOrNull { it.second } ?: 0) + 1
 }
 
-private val FIT_SHAPES: List<List<Pair<Int, Int>>> = listOf(
+private val FIT_SHAPES_TIER1: List<List<Pair<Int, Int>>> = listOf(
     listOf(0 to 0),                                         // 1x1
     listOf(0 to 0, 0 to 1),                                 // 1x2
     listOf(0 to 0, 1 to 0),                                 // 2x1
@@ -76,11 +76,44 @@ private val FIT_SHAPES: List<List<Pair<Int, Int>>> = listOf(
     listOf(0 to 0, 1 to 0, 2 to 0),                         // 3x1
     listOf(0 to 0, 0 to 1, 1 to 0, 1 to 1),                 // 2x2
     listOf(0 to 0, 1 to 0, 1 to 1),                         // small L
-    listOf(0 to 0, 0 to 1, 1 to 1),                         // small L mirrored
+    listOf(0 to 0, 0 to 1, 1 to 1)                          // small L mirrored
+)
+
+private val FIT_SHAPES_TIER2: List<List<Pair<Int, Int>>> = FIT_SHAPES_TIER1 + listOf(
     listOf(0 to 0, 1 to 0, 2 to 0, 2 to 1),                 // L
+    listOf(0 to 1, 1 to 1, 2 to 0, 2 to 1),                 // J
     listOf(0 to 0, 0 to 1, 0 to 2, 1 to 1),                 // T
     listOf(0 to 0, 0 to 1, 1 to 1, 1 to 2),                 // Z
-    listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3)                  // 1x4
+    listOf(0 to 1, 0 to 2, 1 to 0, 1 to 1),                 // S
+    listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3),                 // 1x4
+    listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0),                 // 4x1
+    listOf(0 to 0, 0 to 1, 0 to 2, 1 to 0, 1 to 1, 1 to 2)  // 2x3
+)
+
+private val FIT_SHAPES_TIER3: List<List<Pair<Int, Int>>> = listOf(
+    listOf(0 to 0, 0 to 1, 0 to 2),                         // 1x3
+    listOf(0 to 0, 1 to 0, 2 to 0),                         // 3x1
+    listOf(0 to 0, 0 to 1, 1 to 0, 1 to 1),                 // 2x2
+    listOf(0 to 0, 1 to 0, 2 to 0, 2 to 1),                 // L
+    listOf(0 to 1, 1 to 1, 2 to 0, 2 to 1),                 // J
+    listOf(0 to 0, 0 to 1, 0 to 2, 1 to 1),                 // T
+    listOf(0 to 0, 0 to 1, 1 to 1, 1 to 2),                 // Z
+    listOf(0 to 1, 0 to 2, 1 to 0, 1 to 1),                 // S
+    listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3),                 // 1x4
+    listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0),                 // 4x1
+    listOf(0 to 0, 0 to 1, 0 to 2, 0 to 3, 0 to 4),         // 1x5
+    listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0, 4 to 0),         // 5x1
+    listOf(0 to 0, 0 to 1, 0 to 2, 1 to 0, 1 to 1, 1 to 2), // 2x3
+    listOf(0 to 0, 0 to 1, 1 to 0, 1 to 1, 2 to 0, 2 to 1), // 3x2
+    listOf(0 to 0, 1 to 0, 2 to 0, 2 to 1, 2 to 2),         // big L
+    listOf(0 to 2, 1 to 2, 2 to 0, 2 to 1, 2 to 2),         // big L mirrored
+    listOf(0 to 0, 0 to 1, 0 to 2, 1 to 0, 2 to 0),         // big L top-left
+    listOf(0 to 1, 1 to 0, 1 to 1, 1 to 2, 2 to 1),         // + cross
+    listOf(
+        0 to 0, 0 to 1, 0 to 2,
+        1 to 0, 1 to 1, 1 to 2,
+        2 to 0, 2 to 1, 2 to 2
+    )                                                       // 3x3 heavy square
 )
 
 private val FIT_COLORS = listOf(
@@ -93,9 +126,18 @@ private val FIT_COLORS = listOf(
 )
 
 private fun randomFitTray(rng: Random, level: Int): List<FitPiece?> {
-    val maxIdx = if (level <= 12) 8 else FIT_SHAPES.size
+    val pool = when {
+        level <= 16 -> FIT_SHAPES_TIER1
+        level <= 34 -> FIT_SHAPES_TIER2
+        else -> FIT_SHAPES_TIER3
+    }
     return List(3) {
-        val shape = FIT_SHAPES[rng.nextInt(maxIdx)]
+        // In Tier 2 reduce frequency of 1x1 helper block; in Tier 3 no 1x1 at all
+        var idx = rng.nextInt(pool.size)
+        if (level in 17..34 && idx == 0 && rng.nextInt(3) != 0) {
+            idx = rng.nextInt(1, pool.size)
+        }
+        val shape = pool[idx]
         val color = FIT_COLORS[rng.nextInt(FIT_COLORS.size)]
         FitPiece(shape, color)
     }
@@ -126,23 +168,55 @@ fun BlockFitGameScreen(
 ) {
     val game = GameType.BLOCK_FIT
     val accent = game.domain.accentColor
-    val gridSize = if (level <= 18) 7 else 8
-    val targetScore = 160 + level * 22
+    val gridSize = when {
+        level <= 16 -> 7
+        level <= 34 -> 8
+        else -> 9
+    }
+    val targetScore = when {
+        level <= 16 -> 150 + level * 15
+        level <= 34 -> 440 + (level - 16) * 35
+        else -> 1150 + (level - 34) * 55
+    }
+    val star3Lines = when {
+        level <= 16 -> 2
+        level <= 34 -> 4
+        else -> 6
+    }
+    val star3TimeMs = when {
+        level <= 16 -> 90_000L
+        level <= 34 -> 110_000L
+        else -> 130_000L
+    }
     val density = LocalDensity.current
     val dragLiftPx = remember(density) { with(density) { 58.dp.toPx() } }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val rng = remember(level, runKey) { Random(level * 3571 + runKey * 97) }
+    var tray by remember(level, runKey) { mutableStateOf(randomFitTray(rng, level)) }
     var board by remember(level, runKey) {
+        val prefill = when {
+            level <= 4 -> 0
+            level <= 16 -> 2 + (level - 5) / 4
+            level <= 34 -> 6 + (level - 17) / 3
+            else -> 12 + (level - 35) / 2
+        }
         val init = MutableList<Color?>(gridSize * gridSize) { null }
-        val prefill = (level / 6).coerceAtMost(8)
-        repeat(prefill) {
-            val idx = rng.nextInt(init.size)
-            init[idx] = Color(0xFF475569)
+        val candidates = (0 until init.size).shuffled(rng)
+        var placed = 0
+        for (idx in candidates) {
+            if (placed >= prefill) break
+            val r = idx / gridSize
+            val c = idx % gridSize
+            val rowFilled = (0 until gridSize).count { cc -> init[r * gridSize + cc] != null }
+            val colFilled = (0 until gridSize).count { rr -> init[rr * gridSize + c] != null }
+            if (rowFilled < gridSize - 2 && colFilled < gridSize - 2) {
+                init[idx] = Color(0xFF475569)
+                placed++
+            }
         }
         mutableStateOf(init.toList())
     }
-    var tray by remember(level, runKey) { mutableStateOf(randomFitTray(rng, level)) }
     var selectedTrayIdx by remember(level, runKey) { mutableIntStateOf(0) }
     var linesCleared by remember(level, runKey) { mutableIntStateOf(0) }
     var score by remember(level, runKey) { mutableIntStateOf(0) }
@@ -208,8 +282,8 @@ fun BlockFitGameScreen(
                 if (!resultRecorded) {
                     resultRecorded = true
                     val s = when {
-                        linesCleared >= 3 && elapsedMs < 90_000L -> 3
-                        linesCleared >= 1 -> 2
+                        linesCleared >= star3Lines && elapsedMs < star3TimeMs -> 3
+                        linesCleared >= (star3Lines / 2).coerceAtLeast(1) -> 2
                         else -> 1
                     }
                     onResult(s, newScore, elapsedMs)
@@ -263,8 +337,8 @@ fun BlockFitGameScreen(
     val activePiece = tray.getOrNull(selectedTrayIdx) ?: tray.firstOrNull { it != null }
     val stars = when {
         !won -> 0
-        linesCleared >= 3 && elapsedMs < 90_000L -> 3
-        linesCleared >= 1 -> 2
+        linesCleared >= star3Lines && elapsedMs < star3TimeMs -> 3
+        linesCleared >= (star3Lines / 2).coerceAtLeast(1) -> 2
         else -> 1
     }
 
@@ -273,7 +347,7 @@ fun BlockFitGameScreen(
         level = level,
         elapsedMs = elapsedMs,
         score = score,
-        statusBadge = "Цель: $score/$targetScore • Линии: $linesCleared",
+        statusBadge = "${gridSize}×${gridSize} • $score/$targetScore • Линии: $linesCleared",
         onBack = onBack,
         onRestart = { runKey++ }
     ) { modifier ->
@@ -433,7 +507,13 @@ fun BlockFitGameScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
                                 if (piece != null && !isBeingDragged) {
-                                    val blockSize = 13.dp
+                                    val maxSpan = maxOf(piece.rows, piece.cols)
+                                    val blockSize = when {
+                                        maxSpan >= 5 -> 9.dp
+                                        maxSpan == 4 -> 11.dp
+                                        maxSpan == 3 -> 12.dp
+                                        else -> 14.dp
+                                    }
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         for (pr in 0 until piece.rows) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -100,10 +100,10 @@ private class FakeProgressDao : ProgressDao {
 
 class ExampleUnitTest {
     @Test
-    fun collection_has42GamesAcross5DomainsWith50LevelsEach() {
-        assertEquals(42, GameType.entries.size)
+    fun collection_has41GamesAcross5DomainsWith50LevelsEach() {
+        assertEquals(41, GameType.entries.size)
         assertEquals(5, CognitiveDomain.entries.size)
-        assertEquals(10, GameType.forDomain(CognitiveDomain.LOGIC).size)
+        assertEquals(9, GameType.forDomain(CognitiveDomain.LOGIC).size)
         assertEquals(11, GameType.forDomain(CognitiveDomain.ATTENTION).size)
         assertEquals(6, GameType.forDomain(CognitiveDomain.MEMORY).size)
         assertEquals(8, GameType.forDomain(CognitiveDomain.SPEED).size)
@@ -125,8 +125,8 @@ class ExampleUnitTest {
             assertTrue("Delta must grow dynamically", delta >= prevDelta)
             prevDelta = delta
         }
-        // Final game requires < 45% of total stars of previous 41 games
-        assertTrue(sorted.last().requiredStarsToUnlock < 41 * 150 * 0.45)
+        // Final game requires < 45% of total stars of previous 40 games
+        assertTrue(sorted.last().requiredStarsToUnlock < 40 * 150 * 0.45)
     }
 
     @Test
@@ -135,7 +135,7 @@ class ExampleUnitTest {
 
         val initialProfile = repo.observeProfileProgress().first()
         assertEquals(4, initialProfile.unlockedGamesCount)
-        assertEquals(42, initialProfile.totalGamesCount)
+        assertEquals(41, initialProfile.totalGamesCount)
         assertEquals(GameType.PIPES, initialProfile.nextGameToUnlock)
         assertEquals(30, initialProfile.starsForNextUnlock)
 

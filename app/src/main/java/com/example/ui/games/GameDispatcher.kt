@@ -16,7 +16,6 @@ fun GameScreenDispatcher(
         GameType.WORD_CONNECT -> WordConnectGameScreen(level, onBack, onNextLevel, onResult)
         GameType.LOGIC_SCALES -> LogicScalesGameScreen(level, onBack, onNextLevel, onResult)
         GameType.SHIKAKU -> ShikakuGameScreen(level, onBack, onNextLevel, onResult)
-        GameType.NONOGRAM -> NonogramGameScreen(level, onBack, onNextLevel, onResult)
         GameType.NUMBER_SEQUENCE -> NumberSequenceGameScreen(level, onBack, onNextLevel, onResult)
         GameType.CIRCUIT_LINK -> CircuitLinkGameScreen(level, onBack, onNextLevel, onResult)
         GameType.CONNECT_DOTS -> ConnectDotsGameScreen(level, onBack, onNextLevel, onResult)

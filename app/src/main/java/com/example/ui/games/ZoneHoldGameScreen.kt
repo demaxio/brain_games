@@ -62,10 +62,26 @@ fun ZoneHoldGameScreen(
     val game = GameType.ZONE_HOLD
     val accent = game.domain.accentColor
 
-    val zoneRadiusNorm = (0.19f - level * 0.0014f).coerceIn(0.11f, 0.19f)
-    val freqX = (0.85f + level * 0.025f).coerceAtMost(2.1f)
-    val freqY = (1.15f + level * 0.03f).coerceAtMost(2.5f)
-    val timeLimitMs = (24_000L + (level / 10) * 2_000L).coerceAtMost(32_000L)
+    val zoneRadiusNorm = when {
+        level <= 16 -> 0.21f - level * 0.0018f
+        level <= 34 -> 0.165f - (level - 16) * 0.0015f
+        else -> (0.125f - (level - 34) * 0.0014f).coerceAtLeast(0.10f)
+    }
+    val freqX = when {
+        level <= 16 -> 0.75f + level * 0.018f
+        level <= 34 -> 1.25f + (level - 16) * 0.025f
+        else -> 1.90f + (level - 34) * 0.035f
+    }
+    val freqY = when {
+        level <= 16 -> 1.00f + level * 0.02f
+        level <= 34 -> 1.55f + (level - 16) * 0.03f
+        else -> 2.30f + (level - 34) * 0.04f
+    }
+    val timeLimitMs = when {
+        level <= 16 -> 24_000L
+        level <= 34 -> 28_000L
+        else -> 32_000L
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var zoneX by remember(level, runKey) { mutableFloatStateOf(0.5f) }
@@ -112,13 +128,22 @@ fun ZoneHoldGameScreen(
             val isInside = dist <= zoneRadiusNorm
             insideNow = isInside
 
-            val chargeRate = (0.0085f - level * 0.00004f).coerceAtLeast(0.0058f)
+            val chargeRate = when {
+                level <= 16 -> 0.0095f
+                level <= 34 -> 0.0075f
+                else -> 0.0058f
+            }
+            val drainRate = when {
+                level <= 16 -> 0.0015f
+                level <= 34 -> 0.0024f
+                else -> 0.0034f
+            }
             if (isInside) {
                 charge = (charge + chargeRate).coerceIn(0f, 1f)
                 score += 6
             } else {
                 outOfZoneMs += tickMs
-                charge = (charge - 0.0022f).coerceIn(0f, 1f)
+                charge = (charge - drainRate).coerceIn(0f, 1f)
             }
 
             if (charge >= 1f) {

@@ -117,7 +117,7 @@ private fun findMinMovesToExit(gridSize: Int, initial: List<EscapeBlock>): Int {
     visited.add(startKey)
     queue.addLast(initial to 0)
 
-    while (queue.isNotEmpty() && visited.size < 2500) {
+    while (queue.isNotEmpty() && visited.size < 4500) {
         val (state, dist) = queue.removeFirst()
         val target = state[0]
         if (target.c + target.len == gridSize) return dist
@@ -139,19 +139,25 @@ private fun findMinMovesToExit(gridSize: Int, initial: List<EscapeBlock>): Int {
 }
 
 private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
-    val gridSize = if (level <= 12) 5 else 6
-    val exitRow = 2
-    val targetBlockCount = when (level) {
-        in 1..8 -> 5
-        in 9..20 -> 7
-        in 21..35 -> 9
-        else -> 11
+    val gridSize = when {
+        level <= 12 -> 5
+        level <= 34 -> 6
+        else -> 7
     }
-    val minExpectedMoves = when (level) {
-        in 1..8 -> 3
-        in 9..20 -> 5
-        in 21..35 -> 7
-        else -> 9
+    val exitRow = gridSize / 2
+    val targetBlockCount = when {
+        level <= 8 -> 5
+        level <= 16 -> 7
+        level <= 26 -> 9
+        level <= 34 -> 10
+        else -> 13
+    }
+    val minExpectedMoves = when {
+        level <= 8 -> 3
+        level <= 16 -> 5
+        level <= 26 -> 7
+        level <= 34 -> 9
+        else -> 11
     }
 
     var bestPuzzle: EscapeLevel? = null
@@ -161,10 +167,10 @@ private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
         blocks.add(EscapeBlock(id = 0, r = exitRow, c = gridSize - 2, len = 2, horizontal = true, isTarget = true))
 
         var tries = 0
-        while (blocks.size < targetBlockCount && tries < 80) {
+        while (blocks.size < targetBlockCount && tries < 95) {
             tries++
             val horiz = rng.nextBoolean()
-            val len = if (rng.nextInt(4) == 0 && gridSize >= 6) 3 else 2
+            val len = if (gridSize >= 6 && rng.nextInt(if (level >= 35) 3 else 4) == 0) 3 else 2
             val r = if (horiz) rng.nextInt(gridSize) else rng.nextInt(gridSize - len + 1)
             val c = if (horiz) rng.nextInt(gridSize - len + 1) else rng.nextInt(gridSize)
             if (horiz && r == exitRow) continue

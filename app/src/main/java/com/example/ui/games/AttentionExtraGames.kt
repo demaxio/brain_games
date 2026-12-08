@@ -87,8 +87,16 @@ fun CountTargetsGameScreen(
 ) {
     val game = GameType.COUNT_TARGETS
     val accent = game.domain.accentColor
-    val totalRounds = (5 + level / 9).coerceAtMost(10)
-    val timeLimitMs = (36_000L - level * 200L).coerceAtLeast(22_000L)
+    val totalRounds = when {
+        level <= 16 -> 5 + level / 8
+        level <= 34 -> 7 + (level - 16) / 6
+        else -> 9 + (level - 34) / 10
+    }
+    val timeLimitMs = when {
+        level <= 16 -> 36_000L - level * 200L
+        level <= 34 -> 30_000L - (level - 16) * 200L
+        else -> (24_000L - (level - 34) * 200L).coerceAtLeast(19_000L)
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -99,10 +107,18 @@ fun CountTargetsGameScreen(
     var won by remember(level, runKey) { mutableStateOf(false) }
     var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
-    val gridSize = if (level <= 15) 4 else if (level <= 35) 5 else 6
+    val gridSize = when {
+        level <= 16 -> 4
+        level <= 34 -> 5
+        else -> 6
+    }
     val (targetIdx, cells, exactCount, options) = remember(level, runKey, round) {
         val rng = Random(level * 3001 + round * 59 + runKey * 19)
-        val poolCount = (3 + level / 10).coerceAtMost(7)
+        val poolCount = when {
+            level <= 16 -> 3
+            level <= 34 -> 5
+            else -> 7
+        }
         val pool = ATT_ICONS.indices.shuffled(rng).take(poolCount)
         val tgt = pool[0]
         val total = gridSize * gridSize

@@ -70,9 +70,24 @@ fun NumberFlashGameScreen(
 ) {
     val game = GameType.NUMBER_FLASH
     val accent = game.domain.accentColor
-    val roundsTotal = if (level <= 15) 3 else 4
-    val digitCount = (3 + level / 8).coerceAtMost(9)
-    val showTimeMs = (1600L - level * 14L).coerceAtLeast(750L)
+    val roundsTotal = when {
+        level <= 16 -> 3
+        level <= 34 -> 4
+        else -> 5
+    }
+    val digitCount = when {
+        level <= 8 -> 3
+        level <= 16 -> 4
+        level <= 26 -> 5
+        level <= 34 -> 6
+        level <= 42 -> 7
+        else -> 8 + (level - 43) / 4
+    }.coerceAtMost(9)
+    val showTimeMs = when {
+        level <= 16 -> 1600L - level * 15L
+        level <= 34 -> 1250L - (level - 16) * 14L
+        else -> (920L - (level - 34) * 15L).coerceAtLeast(650L)
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -249,13 +264,21 @@ fun GridMemoryGameScreen(
 ) {
     val game = GameType.GRID_MEMORY
     val accent = game.domain.accentColor
-    val gridSize = when (level) {
-        in 1..15 -> 3
-        in 16..35 -> 4
+    val gridSize = when {
+        level <= 16 -> 3
+        level <= 34 -> 4
         else -> 5
     }
-    val cellGoal = (3 + level / 6).coerceAtMost(gridSize * gridSize / 2 + 1)
-    val roundsTotal = if (level <= 20) 2 else 3
+    val cellGoal = when {
+        level <= 16 -> 3 + level / 8
+        level <= 34 -> 5 + (level - 17) / 6
+        else -> (8 + (level - 35) / 5).coerceAtMost(11)
+    }
+    val roundsTotal = when {
+        level <= 16 -> 2
+        level <= 34 -> 3
+        else -> 4
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -274,7 +297,12 @@ fun GridMemoryGameScreen(
 
     LaunchedEffect(level, runKey, round) {
         showing = true
-        delay((1500L - level * 10L).coerceAtLeast(850L))
+        val flashMs = when {
+            level <= 16 -> 1500L - level * 12L
+            level <= 34 -> 1200L - (level - 16) * 12L
+            else -> (920L - (level - 34) * 10L).coerceAtLeast(720L)
+        }
+        delay(flashMs)
         showing = false
     }
 

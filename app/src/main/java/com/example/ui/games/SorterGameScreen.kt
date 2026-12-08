@@ -118,8 +118,9 @@ private fun generateSortDeck(level: Int, totalCards: Int, runKey: Int): List<Pai
     val icons = listOf(Icons.Filled.Star, Icons.Filled.Circle, Icons.Filled.Hexagon)
     val switchEvery = when {
         level <= 10 -> totalCards + 1
-        level <= 25 -> 6
-        else -> 4
+        level <= 16 -> 8
+        level <= 34 -> 5
+        else -> 3
     }
     var ruleIdx = level % SORT_RULES.size
     return List(totalCards) { idx ->
@@ -142,8 +143,16 @@ fun SorterGameScreen(
 ) {
     val game = GameType.SORTER
     val accent = game.domain.accentColor
-    val totalCards = (12 + level / 3).coerceAtMost(24)
-    val timeLimitMs = (28_000L + totalCards * 750L - level * 200L).coerceIn(22_000L, 42_000L)
+    val totalCards = when {
+        level <= 16 -> 12 + level / 4
+        level <= 34 -> 16 + (level - 16) / 4
+        else -> 22 + (level - 34) / 4
+    }
+    val timeLimitMs = when {
+        level <= 16 -> 34_000L - level * 200L
+        level <= 34 -> 30_000L - (level - 16) * 250L
+        else -> (25_000L - (level - 34) * 250L).coerceAtLeast(21_000L)
+    }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val deck = remember(level, runKey) { generateSortDeck(level, totalCards, runKey) }

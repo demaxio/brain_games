@@ -61,7 +61,8 @@ private val DOT_PALETTE = listOf(
     Color(0xFF10B981), // Emerald
     Color(0xFFF59E0B), // Amber
     Color(0xFF8B5CF6), // Violet
-    Color(0xFFEC4899)  // Pink
+    Color(0xFFEC4899), // Pink
+    Color(0xFFF97316)  // Orange
 )
 
 private data class DotPair(
@@ -76,16 +77,18 @@ private data class ConnectDotsPuzzle(
 )
 
 private fun generateConnectDotsPuzzle(level: Int): ConnectDotsPuzzle {
-    val size = when (level) {
-        in 1..14 -> 4
-        in 15..34 -> 5
-        else -> 6
+    val size = when {
+        level <= 16 -> 4
+        level <= 34 -> 5
+        level <= 42 -> 6
+        else -> 7
     }
-    val desiredPairs = when (level) {
-        in 1..10 -> 3
-        in 11..24 -> 4
-        in 25..40 -> 5
-        else -> 6
+    val desiredPairs = when {
+        level <= 8 -> 3
+        level <= 25 -> 4
+        level <= 34 -> 5
+        level <= 42 -> 6
+        else -> 7
     }
 
     // Build a full Hamiltonian snake on the grid, apply random orthogonal orientation/reflection,

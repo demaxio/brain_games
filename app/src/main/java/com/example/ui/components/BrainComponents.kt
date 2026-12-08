@@ -198,7 +198,6 @@ fun GameType.icon(): ImageVector = when (this) {
     GameType.WORD_CONNECT -> Icons.Filled.Spellcheck
     GameType.LOGIC_SCALES -> Icons.Filled.Balance
     GameType.SHIKAKU -> Icons.Filled.Dashboard
-    GameType.NONOGRAM -> Icons.Filled.GridOn
     GameType.NUMBER_SEQUENCE -> Icons.Filled.Numbers
     GameType.CIRCUIT_LINK -> Icons.Filled.Cable
     GameType.CONNECT_DOTS -> Icons.Filled.Timeline

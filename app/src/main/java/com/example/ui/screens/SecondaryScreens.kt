@@ -79,6 +79,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.domain.model.BlitzDailyLeaderboardRow
 import com.example.domain.model.GameLevelStats
 import com.example.domain.model.GameType
@@ -277,11 +278,9 @@ fun StatsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Text(
+            AutoResizeText(
                 text = "Профиль интеллекта",
-                style = MaterialTheme.typography.headlineMedium,
-                maxLines = 1,
-                softWrap = false
+                style = MaterialTheme.typography.headlineMedium
             )
         }
 
@@ -297,11 +296,9 @@ fun StatsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
+                    AutoResizeText(
                         text = "Когнитивный баланс",
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        softWrap = false
+                        style = MaterialTheme.typography.titleMedium
                     )
                     CognitiveRadarChart(
                         domainStats = hubState.domainStats,
@@ -479,18 +476,49 @@ private fun BlitzLeaderboardCard(rows: List<BlitzDailyLeaderboardRow>) {
                     )
                 }
             } else {
-                // Header Row
+                // Header Row aligned with body rows
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("#", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
-                    AutoResizeText("Дата", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1.4f))
-                    AutoResizeText("Игр", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(0.6f))
-                    AutoResizeText("Раунд", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(0.7f))
-                    AutoResizeText("Счёт", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.weight(0.9f))
+                    Text(
+                        "#",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(22.dp),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    AutoResizeText(
+                        "Дата",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1.3f)
+                    )
+                    AutoResizeText(
+                        "Игр",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(0.55f)
+                    )
+                    AutoResizeText(
+                        "Раунд",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1.05f)
+                    )
+                    AutoResizeText(
+                        "Счёт",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(0.9f)
+                    )
                 }
 
                 rows.forEachIndexed { index, row ->
@@ -508,64 +536,60 @@ private fun BlitzLeaderboardCard(rows: List<BlitzDailyLeaderboardRow>) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 10.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
+                            AutoResizeText(
                                 text = "${index + 1}",
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = if (row.isOverallRecord) StarGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.width(24.dp),
-                                maxLines = 1,
-                                softWrap = false
+                                modifier = Modifier.width(22.dp),
+                                minFontSize = 9.sp
                             )
-                            Row(
-                                modifier = Modifier.weight(1.4f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            Column(
+                                modifier = Modifier.weight(1.3f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 AutoResizeText(
                                     text = row.displayDate,
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal
                                     ),
-                                    modifier = Modifier.weight(1f, fill = false)
+                                    minFontSize = 9.sp
                                 )
                                 if (row.isToday) {
                                     Surface(
                                         color = NeuroEmerald.copy(alpha = 0.2f),
                                         shape = RoundedCornerShape(6.dp)
                                     ) {
-                                        Text(
+                                        AutoResizeText(
                                             text = "Сегодня",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = NeuroEmerald,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                            minFontSize = 8.sp,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                         )
                                     }
                                 }
                             }
-                            Text(
+                            AutoResizeText(
                                 text = "${row.attemptsCount}",
                                 style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFontFamily),
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(0.6f),
-                                maxLines = 1,
-                                softWrap = false
+                                modifier = Modifier.weight(0.55f),
+                                minFontSize = 9.sp
                             )
-                            Text(
+                            AutoResizeText(
                                 text = "${row.bestRounds} (×${row.bestCombo})",
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(0.7f),
-                                maxLines = 1,
-                                softWrap = false
+                                modifier = Modifier.weight(1.05f),
+                                minFontSize = 8.sp
                             )
-                            Text(
+                            AutoResizeText(
                                 text = "${row.bestScore}",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontFamily = JetBrainsMonoFontFamily,
@@ -574,8 +598,7 @@ private fun BlitzLeaderboardCard(rows: List<BlitzDailyLeaderboardRow>) {
                                 color = if (row.isOverallRecord) StarGold else NeuroAmber,
                                 textAlign = TextAlign.End,
                                 modifier = Modifier.weight(0.9f),
-                                maxLines = 1,
-                                softWrap = false
+                                minFontSize = 9.sp
                             )
                         }
                     }
@@ -657,15 +680,14 @@ private fun DomainWeeklyImprovementCard(chart: WeeklyDomainChartData) {
                     color = accent.copy(alpha = 0.16f),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text(
+                    AutoResizeText(
                         text = if (chart.totalWeeklyGain > 0) "+${chart.totalWeeklyGain}" else "0",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = JetBrainsMonoFontFamily,
                             fontWeight = FontWeight.Bold
                         ),
                         color = accent,
-                        maxLines = 1,
-                        softWrap = false,
+                        minFontSize = 9.sp,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
@@ -674,10 +696,10 @@ private fun DomainWeeklyImprovementCard(chart: WeeklyDomainChartData) {
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(108.dp)
+                    .height(112.dp)
             ) {
                 val padH = 14.dp.toPx()
-                val padTop = 10.dp.toPx()
+                val padTop = 12.dp.toPx()
                 val padBottom = 10.dp.toPx()
                 val plotW = (size.width - padH * 2f).coerceAtLeast(1f)
                 val plotH = (size.height - padTop - padBottom).coerceAtLeast(1f)
@@ -822,19 +844,17 @@ private fun StatTile(
                 .padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
+            AutoResizeText(
                 text = title,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(4.dp))
-            Text(
+            AutoResizeText(
                 text = value,
                 style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-                maxLines = 1,
-                softWrap = false
+                textAlign = TextAlign.Center
             )
         }
     }

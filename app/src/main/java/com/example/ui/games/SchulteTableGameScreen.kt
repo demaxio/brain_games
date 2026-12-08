@@ -64,8 +64,8 @@ private data class SchultePuzzle(
 private fun generateSchultePuzzle(level: Int): SchultePuzzle {
     val gridSize = when (level) {
         in 1..8 -> 3
-        in 9..22 -> 4
-        in 23..40 -> 5
+        in 9..16 -> 4
+        in 17..34 -> 5
         else -> 6
     }
     val total = gridSize * gridSize
@@ -78,14 +78,19 @@ private fun generateSchultePuzzle(level: Int): SchultePuzzle {
         Color(0xFF10B981),
         Color(0xFFF43F5E)
     )
-    // On higher levels add distracting subtle color tints so the player relies on peripheral number scan
-    val cellTints = if (level >= 16) {
+    // Tier 1 (1..16): clean monochrome cells; Tier 2 (17..34): color distractors on 5x5;
+    // Tier 3 (35..50): dense 6x6 with color distractors & stricter par time
+    val cellTints = if (level >= 17) {
         List(total) { palette[rng.nextInt(palette.size)] }
     } else {
         List(total) { null }
     }
-    val parPerCellMs = (1350L - level * 11L).coerceAtLeast(750L)
-    val targetTimeMs = (total * parPerCellMs).coerceAtLeast(9_000L)
+    val parPerCellMs = when {
+        level <= 16 -> 1350L - level * 15L
+        level <= 34 -> 1080L - (level - 16) * 12L
+        else -> (820L - (level - 34) * 11L).coerceAtLeast(620L)
+    }
+    val targetTimeMs = (total * parPerCellMs).coerceAtLeast(8_500L)
     return SchultePuzzle(gridSize, numbers, cellTints, targetTimeMs)
 }
 
@@ -182,7 +187,7 @@ fun SchulteTableGameScreen(
                                     modifier = Modifier.size(20.dp)
                                 )
                                 AutoResizeText(
-                                    text = "Держите взгляд в центре • Следующее:",
+                                    text = "Ищите числа по порядку • Следующее:",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -321,15 +326,6 @@ fun SchulteTableGameScreen(
                                 }
                             }
                         }
-
-                        // Subtle center eye-fixation dot for peripheral vision practice
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
-                                .clip(CircleShape)
-                                .background(NeuroAmber.copy(alpha = 0.72f))
-                                .border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape)
-                        )
                     }
                 }
 
