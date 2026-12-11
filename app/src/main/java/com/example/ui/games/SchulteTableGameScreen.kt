@@ -63,9 +63,9 @@ private data class SchultePuzzle(
 
 private fun generateSchultePuzzle(level: Int): SchultePuzzle {
     val gridSize = when (level) {
-        in 1..8 -> 3
-        in 9..16 -> 4
-        in 17..34 -> 5
+        in 1..13 -> 3
+        in 14..26 -> 4
+        in 27..54 -> 5
         else -> 6
     }
     val total = gridSize * gridSize
@@ -78,17 +78,17 @@ private fun generateSchultePuzzle(level: Int): SchultePuzzle {
         Color(0xFF10B981),
         Color(0xFFF43F5E)
     )
-    // Tier 1 (1..16): clean monochrome cells; Tier 2 (17..34): color distractors on 5x5;
-    // Tier 3 (35..50): dense 6x6 with color distractors & stricter par time
-    val cellTints = if (level >= 17) {
+    // Tier 1 (1..26): clean monochrome cells; Tier 2 (27..54): color distractors on 5x5;
+    // Tier 3 (55..80): dense 6x6 with color distractors & stricter par time
+    val cellTints = if (level >= 27) {
         List(total) { palette[rng.nextInt(palette.size)] }
     } else {
         List(total) { null }
     }
     val parPerCellMs = when {
-        level <= 16 -> 1350L - level * 15L
-        level <= 34 -> 1080L - (level - 16) * 12L
-        else -> (820L - (level - 34) * 11L).coerceAtLeast(620L)
+        level <= 26 -> 1360L - level * 10L
+        level <= 54 -> 1080L - (level - 26) * 8L
+        else -> (830L - (level - 54) * 8L).coerceAtLeast(610L)
     }
     val targetTimeMs = (total * parPerCellMs).coerceAtLeast(8_500L)
     return SchultePuzzle(gridSize, numbers, cellTints, targetTimeMs)

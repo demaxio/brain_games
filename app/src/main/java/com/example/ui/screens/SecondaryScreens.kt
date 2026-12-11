@@ -115,7 +115,7 @@ fun DomainsScreen(
                     style = MaterialTheme.typography.headlineMedium
                 )
                 Text(
-                    text = "5 когнитивных разделов • по 50 уровней в каждой игре",
+                    text = "5 когнитивных разделов • по 80 уровней в каждой игре",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -126,7 +126,7 @@ fun DomainsScreen(
             val domain = stats.domain
             val accent = domain.accentColor
             val unlockedGames = hubState.gameSummaries.filter { it.game.domain == domain && it.isGameUnlocked }
-            val unlockedLevelsTotal = unlockedGames.size * 50
+            val unlockedLevelsTotal = unlockedGames.sumOf { it.game.maxLevels }
 
             Card(
                 modifier = Modifier
@@ -253,7 +253,7 @@ fun DomainsScreen(
                                             modifier = Modifier.size(18.dp)
                                         )
                                         AutoResizeText(
-                                            text = "${summary.game.titleRu} (${summary.highestUnlockedLevel}/50)",
+                                            text = "${summary.game.titleRu} (${summary.highestUnlockedLevel}/${summary.game.maxLevels})",
                                             style = MaterialTheme.typography.labelLarge
                                         )
                                     }
@@ -887,7 +887,7 @@ fun LevelMapScreen(
             kotlinx.coroutines.delay(140L)
             headerStatsReady = true
         }
-        for (tierIdx in 1..5) {
+        for (tierIdx in 1..3) {
             if (visibleTierCount < tierIdx) {
                 visibleTierCount = tierIdx
                 kotlinx.coroutines.delay(55L)
@@ -897,11 +897,9 @@ fun LevelMapScreen(
 
     val tiers = remember {
         listOf(
-            1..10 to "Этап 1 • Новичок (1–10)",
-            11..20 to "Этап 2 • Практик (11–20)",
-            21..30 to "Этап 3 • Эксперт (21–30)",
-            31..40 to "Этап 4 • Мастер (31–40)",
-            41..50 to "Этап 5 • Гроссмейстер (41–50)"
+            1..26 to "Группа 1 • Лёгкий (1–26)",
+            27..54 to "Группа 2 • Средний (27–54)",
+            55..80 to "Группа 3 • Сложный (55–80)"
         )
     }
 
@@ -925,7 +923,7 @@ fun LevelMapScreen(
                         Text(game.titleRu, style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false)
                         Text(
                             text = if (headerStatsReady) {
-                                "${game.domain.shortTitleRu} • $completedCount/50 ур."
+                                "${game.domain.shortTitleRu} • $completedCount/${game.maxLevels} ур."
                             } else {
                                 game.domain.shortTitleRu
                             },
@@ -944,7 +942,7 @@ fun LevelMapScreen(
                     ) {
                         Icon(Icons.Filled.Star, contentDescription = null, tint = StarGold, modifier = Modifier.size(18.dp))
                         Text(
-                            text = if (headerStatsReady) "$earnedStars/150" else "•••",
+                            text = if (headerStatsReady) "$earnedStars/${game.maxLevels * 3}" else "•••",
                             style = MaterialTheme.typography.labelLarge.copy(fontFamily = JetBrainsMonoFontFamily),
                             maxLines = 1,
                             softWrap = false

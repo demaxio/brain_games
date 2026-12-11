@@ -63,9 +63,9 @@ private data class SudokuPuzzle(
 
 private fun generateSudokuPuzzle(level: Int): SudokuPuzzle {
     val (size, boxRows, boxCols, clues) = when (level) {
-        in 1..10 -> listOf(4, 2, 2, (11 - (level - 1) / 2).coerceAtLeast(6))
-        in 11..25 -> listOf(6, 2, 3, (24 - (level - 11) * 9 / 14).coerceAtLeast(15))
-        else -> listOf(9, 3, 3, (50 - (level - 26) * 24 / 24).coerceAtLeast(25))
+        in 1..26 -> listOf(4, 2, 2, (12 - (level - 1) / 4).coerceAtLeast(6))
+        in 27..54 -> listOf(6, 2, 3, (24 - (level - 27) * 9 / 27).coerceAtLeast(15))
+        else -> listOf(9, 3, 3, (50 - (level - 55) * 24 / 25).coerceAtLeast(25))
     }
 
     val rng = Random(level * 7919 + size * 131)

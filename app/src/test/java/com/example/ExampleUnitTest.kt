@@ -100,7 +100,7 @@ private class FakeProgressDao : ProgressDao {
 
 class ExampleUnitTest {
     @Test
-    fun collection_has41GamesAcross5DomainsWith50LevelsEach() {
+    fun collection_has41GamesAcross5DomainsWith80LevelsEach() {
         assertEquals(41, GameType.entries.size)
         assertEquals(5, CognitiveDomain.entries.size)
         assertEquals(9, GameType.forDomain(CognitiveDomain.LOGIC).size)
@@ -110,7 +110,7 @@ class ExampleUnitTest {
         assertEquals(7, GameType.forDomain(CognitiveDomain.AGILITY).size)
 
         GameType.entries.forEach { game ->
-            assertEquals(50, game.maxLevels)
+            assertEquals(80, game.maxLevels)
         }
 
         // Verify strictly increasing dynamic unlock curve starting at 30 stars
@@ -126,7 +126,7 @@ class ExampleUnitTest {
             prevDelta = delta
         }
         // Final game requires < 45% of total stars of previous 40 games
-        assertTrue(sorted.last().requiredStarsToUnlock < 40 * 150 * 0.45)
+        assertTrue(sorted.last().requiredStarsToUnlock < 40 * 240 * 0.45)
     }
 
     @Test
@@ -274,6 +274,7 @@ class ExampleUnitTest {
         val repo1 = BrainRepository(dao1)
         repo1.recordLevelResult(GameType.SPEED_MATH, level = 1, stars = 3, score = 880, durationMs = 12_000L)
         repo1.recordLevelResult(GameType.SPEED_MATH, level = 2, stars = 2, score = 720, durationMs = 18_000L)
+        repo1.recordLevelResult(GameType.SUDOKU, level = 80, stars = 3, score = 1500, durationMs = 25_000L)
         repo1.recordBlitzRun(score = 1450, roundsSurvived = 11, bestCombo = 6, durationMs = 42_000L)
         repo1.recordDailyTrainingCompletion(stagesCompleted = 4, totalScore = 1800, starsEarned = 11, durationMs = 95_000L)
 
@@ -286,13 +287,19 @@ class ExampleUnitTest {
         val repo2 = BrainRepository(dao2)
         val importRes = repo2.importProgressJson(exportedJson)
         assertTrue(importRes.isSuccess)
-        assertEquals(2, importRes.getOrNull())
+        assertEquals(3, importRes.getOrNull())
 
         val levels = repo2.observeGameLevels(GameType.SPEED_MATH).first()
+        assertEquals(80, levels.size)
         assertEquals(3, levels[0].stars)
         assertEquals(2, levels[1].stars)
         assertTrue(levels[2].isUnlocked)
         assertFalse(levels[3].isUnlocked)
+
+        val sudokuLevels = repo2.observeGameLevels(GameType.SUDOKU).first()
+        assertEquals(80, sudokuLevels.size)
+        assertEquals(3, sudokuLevels[79].stars)
+
         assertEquals(1, dao2.getAllBlitzRecordsOnce().size)
         assertEquals(1450, dao2.getAllBlitzRecordsOnce().first().score)
         assertEquals(1, dao2.getAllDailyTrainingsOnce().size)

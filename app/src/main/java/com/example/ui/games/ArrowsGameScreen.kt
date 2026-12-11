@@ -129,16 +129,16 @@ private fun rayIsClear(
 
 private fun generateArrowsPuzzle(level: Int): ArrowsPuzzle {
     val size = when (level) {
-        in 1..10 -> 4
-        in 11..25 -> 5
-        in 26..40 -> 6
+        in 1..20 -> 4
+        in 21..42 -> 5
+        in 43..64 -> 6
         else -> 7
     }
     val targetCount = when (level) {
-        in 1..10 -> (6 + level / 2).coerceAtMost(size * size - 2)
-        in 11..25 -> (12 + (level - 10) / 2).coerceAtMost(size * size - 3)
-        in 26..40 -> (18 + (level - 25) / 2).coerceAtMost(size * size - 4)
-        else -> (26 + (level - 40)).coerceAtMost(size * size - 5)
+        in 1..20 -> (6 + level / 3).coerceAtMost(size * size - 2)
+        in 21..42 -> (12 + (level - 20) / 3).coerceAtMost(size * size - 3)
+        in 43..64 -> (18 + (level - 42) / 3).coerceAtMost(size * size - 4)
+        else -> (26 + (level - 64)).coerceAtMost(size * size - 5)
     }
 
     val rng = Random(level * 5381 + size * 97)

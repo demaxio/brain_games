@@ -76,9 +76,9 @@ private data class WordLevelSpec(
     val bonusWords: Set<String> = emptySet()
 )
 
-// 50 curated Russian word puzzles built strictly from genuine modern Russian dictionary words
+// 80 curated Russian word puzzles built strictly from genuine modern Russian dictionary words
 private val WORD_LEVEL_SPECS: List<WordLevelSpec> = listOf(
-    // 1..10: 3-4 letters
+    // Group 1 (1..26): 3-5 letters
     WordLevelSpec(listOf('К', 'О', 'Т'), listOf("КОТ", "ТОК")),
     WordLevelSpec(listOf('С', 'О', 'Н'), listOf("СОН", "НОС")),
     WordLevelSpec(listOf('Р', 'О', 'Т'), listOf("РОТ", "ТОР")),
@@ -89,18 +89,28 @@ private val WORD_LEVEL_SPECS: List<WordLevelSpec> = listOf(
     WordLevelSpec(listOf('С', 'Т', 'О', 'Л'), listOf("СТОЛ", "ЛОТ", "СЛОТ")),
     WordLevelSpec(listOf('В', 'О', 'Д', 'А'), listOf("ВОДА", "ОДА", "ДВА")),
     WordLevelSpec(listOf('М', 'О', 'С', 'Т'), listOf("МОСТ", "СОМ", "ТОМ")),
-    // 11..20: 5 letters
     WordLevelSpec(listOf('С', 'Л', 'О', 'В', 'О'), listOf("СЛОВО", "СОЛО", "ВОЛ", "ЛОВ")),
     WordLevelSpec(listOf('М', 'О', 'Р', 'Е', 'К'), listOf("КРЕМ", "МОРЕ", "КОРМ", "РОК", "КОМ")),
     WordLevelSpec(listOf('С', 'П', 'О', 'Р', 'Т'), listOf("СПОРТ", "ПОРТ", "СОРТ", "ТРОС", "РОСТ", "ТОРС")),
     WordLevelSpec(listOf('К', 'А', 'Р', 'Т', 'А'), listOf("КАРТА", "КАРА", "ТАРА", "АРКА", "РАК")),
     WordLevelSpec(listOf('Н', 'О', 'Р', 'К', 'А'), listOf("НОРКА", "КОРА", "НОРА", "РОК", "РАК", "КРАН")),
     WordLevelSpec(listOf('С', 'И', 'Л', 'А', 'Ч'), listOf("СИЛАЧ", "СИЛА", "ЧАС", "ЛИС")),
+    WordLevelSpec(listOf('Б', 'А', 'Н', 'К', 'А'), listOf("БАНКА", "КАБАН", "БАНК", "БАК")),
+    WordLevelSpec(listOf('Г', 'О', 'Р', 'К', 'А'), listOf("ГОРКА", "ГОРА", "КОРА", "РОГ", "РОК", "РАК")),
+    WordLevelSpec(listOf('П', 'О', 'Л', 'К', 'А'), listOf("ПОЛКА", "ПОЛК", "ПОЛ", "КОЛ", "ЛАК")),
+    WordLevelSpec(listOf('С', 'О', 'С', 'Н', 'А'), listOf("СОСНА", "СОН", "НОС", "ОСА", "САН")),
+    WordLevelSpec(listOf('Т', 'У', 'Ч', 'К', 'А'), listOf("ТУЧКА", "ТУЧА", "УТКА", "КУЧА", "ЧАТ")),
+    WordLevelSpec(listOf('М', 'А', 'Р', 'К', 'А'), listOf("МАРКА", "РАМКА", "РАМА", "КАРА", "АРКА", "МАК")),
+    WordLevelSpec(listOf('Л', 'А', 'П', 'К', 'А'), listOf("ЛАПКА", "ПАЛКА", "ЛАПА", "ЛАК")),
+    WordLevelSpec(listOf('Г', 'Р', 'У', 'Ш', 'А'), listOf("ГРУША", "ШАГ", "ШАР", "УРА")),
+    WordLevelSpec(listOf('В', 'И', 'Л', 'К', 'А'), listOf("ВИЛКА", "ЛАК", "ЛИК", "ИВА", "ВАЛ")),
+    WordLevelSpec(listOf('Ш', 'К', 'О', 'Л', 'А'), listOf("ШКОЛА", "ШОК", "КОЛ", "ЛАК")),
+
+    // Group 2 (27..54): 5-6 letters
     WordLevelSpec(listOf('Т', 'Р', 'А', 'В', 'А'), listOf("ТРАВА", "ВАТА", "ТАРА")),
     WordLevelSpec(listOf('Д', 'О', 'Б', 'Р', 'О'), listOf("ДОБРО", "БРОД", "РОД", "БОР")),
     WordLevelSpec(listOf('К', 'О', 'Л', 'О', 'С'), listOf("КОЛОС", "СОКОЛ", "СКОЛ", "СОК", "КОЛ")),
     WordLevelSpec(listOf('Л', 'И', 'М', 'О', 'Н'), listOf("ЛИМОН", "ИОН", "ИЛ")),
-    // 21..30: 5-6 letters
     WordLevelSpec(listOf('К', 'О', 'С', 'М', 'О', 'С'), listOf("КОСМОС", "СОК", "КОМ", "СОМ")),
     WordLevelSpec(listOf('Р', 'А', 'К', 'Е', 'Т', 'А'), listOf("РАКЕТА", "КАРЕТА", "КАРТА", "РЕКА", "КАРЕ", "ТАРА")),
     WordLevelSpec(listOf('О', 'Б', 'Л', 'А', 'К', 'О'), listOf("ОБЛАКО", "БОКАЛ", "КОЛБА", "БЛОК", "ЛАК", "БОК", "КОЛ")),
@@ -111,18 +121,28 @@ private val WORD_LEVEL_SPECS: List<WordLevelSpec> = listOf(
     WordLevelSpec(listOf('П', 'А', 'М', 'Я', 'Т', 'Ь'), listOf("ПАМЯТЬ", "МЯТА", "ПЯТЬ", "МАТЬ", "ЯМА")),
     WordLevelSpec(listOf('С', 'В', 'Е', 'Т', 'Л', 'О'), listOf("СВЕТЛО", "СОВЕТ", "СВЕТ", "ЛЕТО", "СТОЛ", "СЕВ")),
     WordLevelSpec(listOf('П', 'Р', 'О', 'Е', 'К', 'Т'), listOf("ПРОЕКТ", "КОРТ", "ПОРТ", "КРОТ", "ТОК", "РОК", "КОТ")),
-    // 31..40: 6 letters
     WordLevelSpec(listOf('С', 'П', 'Е', 'К', 'Т', 'Р'), listOf("СПЕКТР", "КРЕСТ", "СЕРП", "ТРЕК", "ПЕС")),
     WordLevelSpec(listOf('Ф', 'О', 'Р', 'М', 'А', 'Т'), listOf("ФОРМАТ", "ФОРМА", "ФТОР", "ФАРТ", "МАРТ", "РОМ", "РОТ")),
     WordLevelSpec(listOf('В', 'О', 'С', 'Т', 'О', 'К'), listOf("ВОСТОК", "СТОК", "СКОТ", "СОК", "ТОК", "КОТ")),
     WordLevelSpec(listOf('М', 'О', 'Л', 'Н', 'И', 'Я'), listOf("МОЛНИЯ", "ЛИМОН", "ИОН", "МОЛ")),
+    WordLevelSpec(listOf('В', 'О', 'К', 'З', 'А', 'Л'), listOf("ВОКЗАЛ", "КОЗА", "ЛОЗА", "ЗОЛА", "ЗАЛ", "ЗОВ", "ЛАК")),
+    WordLevelSpec(listOf('К', 'А', 'Р', 'М', 'А', 'Н'), listOf("КАРМАН", "КРАН", "МРАК", "РАНА", "РАМА", "АРКА")),
+    WordLevelSpec(listOf('С', 'И', 'Г', 'Н', 'А', 'Л'), listOf("СИГНАЛ", "ЛИГА", "ЛИСА", "СИЛА", "ЛИС", "САН")),
+    WordLevelSpec(listOf('Б', 'А', 'Л', 'К', 'О', 'Н'), listOf("БАЛКОН", "БОКАЛ", "БЛОК", "КЛАН", "КОЛ", "БОК", "БАЛ")),
+    WordLevelSpec(listOf('П', 'А', 'Р', 'У', 'С', 'А'), listOf("ПАРУСА", "ПАРУС", "ПАРА", "СУП", "ПАР", "УРА")),
+    WordLevelSpec(listOf('М', 'Е', 'Т', 'Е', 'О', 'Р'), listOf("МЕТЕОР", "МЕТРО", "МЕТР", "МОРЕ", "ТОМ", "РОТ")),
+    WordLevelSpec(listOf('Р', 'А', 'Д', 'У', 'Г', 'А'), listOf("РАДУГА", "ДУГА", "УДАР", "РУДА", "ГРАД", "ДАР")),
+    WordLevelSpec(listOf('С', 'Е', 'К', 'Р', 'Е', 'Т'), listOf("СЕКРЕТ", "КРЕСТ", "ТРЕСК", "ТРЕК", "СТЕК")),
+    WordLevelSpec(listOf('В', 'Е', 'К', 'Т', 'О', 'Р'), listOf("ВЕКТОР", "ТРЕК", "КОРТ", "КРОТ", "ВЕК", "ТОК", "РОК")),
+    WordLevelSpec(listOf('П', 'И', 'Р', 'А', 'Т', 'Ы'), listOf("ПИРАТЫ", "ПИРАТ", "ТРАП", "ПАРИ", "ПИР", "ТИР", "ПАР")),
+
+    // Group 3 (55..80): 6-8 letters
     WordLevelSpec(listOf('П', 'И', 'С', 'Ь', 'М', 'О'), listOf("ПИСЬМО", "ОСЬ", "СОМ", "ОМ")),
     WordLevelSpec(listOf('Б', 'Е', 'Р', 'Е', 'Г', 'А'), listOf("БЕРЕГА", "БЕРЕГ", "БЕГ", "РАБ", "БАР")),
     WordLevelSpec(listOf('З', 'А', 'М', 'О', 'К', 'И'), listOf("ЗАМОК", "ЗИМА", "КОЗА", "КОМ", "МАК")),
     WordLevelSpec(listOf('К', 'Л', 'И', 'М', 'А', 'Т'), listOf("КЛИМАТ", "МАТ", "КИТ", "МАК", "АКТ")),
     WordLevelSpec(listOf('П', 'Р', 'И', 'З', 'М', 'А'), listOf("ПРИЗМА", "ЗИМА", "РИЗА", "МИР", "ПИР", "ПАР")),
     WordLevelSpec(listOf('Г', 'О', 'Р', 'О', 'Д', 'А'), listOf("ГОРОДА", "ГОРОД", "ДОРОГА", "ОДА", "РОД", "ГОД", "ДАР")),
-    // 41..50: 7-8 letters
     WordLevelSpec(listOf('П', 'Л', 'А', 'Н', 'Е', 'Т', 'А'), listOf("ПЛАНЕТА", "ПЕНАЛ", "ЛЕНТА", "ПЛАН", "ПЛЕН", "ПЕНА", "ЛАПА")),
     WordLevelSpec(listOf('К', 'А', 'Р', 'Т', 'И', 'Н', 'А'), listOf("КАРТИНА", "КАРАТ", "КРАН", "ТИНА", "РАНА", "ТАНК", "РАК")),
     WordLevelSpec(listOf('М', 'О', 'Н', 'И', 'Т', 'О', 'Р'), listOf("МОНИТОР", "МИНОР", "МОТОР", "ТРОН", "РИТМ", "ТОН", "РОТ")),
@@ -132,7 +152,17 @@ private val WORD_LEVEL_SPECS: List<WordLevelSpec> = listOf(
     WordLevelSpec(listOf('А', 'Л', 'Ф', 'А', 'В', 'И', 'Т'), listOf("АЛФАВИТ", "ЛАВА", "ЛИФТ", "ВАТА", "ВАЛ")),
     WordLevelSpec(listOf('П', 'А', 'Р', 'О', 'Х', 'О', 'Д'), listOf("ПАРОХОД", "ПОХОД", "ПОРОХ", "ХОРДА", "ХОД", "ХОР", "ПАР", "ДАР")),
     WordLevelSpec(listOf('С', 'А', 'М', 'О', 'Л', 'Е', 'Т'), listOf("САМОЛЕТ", "МЕСТО", "ЛЕТО", "СЕЛО", "САЛО", "СЛОТ", "МОСТ")),
-    WordLevelSpec(listOf('Т', 'Е', 'Л', 'Е', 'С', 'К', 'О', 'П'), listOf("ТЕЛЕСКОП", "СКЕЛЕТ", "ПОЛЕТ", "ПЕСОК", "СТОЛ", "ПОЛЕ", "СТОП", "СОК"))
+    WordLevelSpec(listOf('Т', 'Е', 'Л', 'Е', 'С', 'К', 'О', 'П'), listOf("ТЕЛЕСКОП", "СКЕЛЕТ", "ПОЛЕТ", "ПЕСОК", "СТОЛ", "ПОЛЕ", "СТОП", "СОК")),
+    WordLevelSpec(listOf('К', 'А', 'П', 'С', 'У', 'Л', 'А'), listOf("КАПСУЛА", "СКАЛА", "ЛАСКА", "ПАЛКА", "ЛУПА", "ЛАПА", "СУП")),
+    WordLevelSpec(listOf('К', 'О', 'М', 'П', 'А', 'С', 'Ы'), listOf("КОМПАСЫ", "КОМПАС", "МАСКА", "МЫС", "КОМ", "СОМ", "СОК")),
+    WordLevelSpec(listOf('П', 'А', 'С', 'П', 'О', 'Р', 'Т'), listOf("ПАСПОРТ", "СПОРТ", "ПОРТ", "СОРТ", "ТРОС", "РОСТ", "ТРАП", "ПОСТ")),
+    WordLevelSpec(listOf('К', 'А', 'Р', 'А', 'В', 'А', 'Н'), listOf("КАРАВАН", "КАНАВА", "ВАРАН", "КРАН", "РАНА", "АРКА", "РАК")),
+    WordLevelSpec(listOf('М', 'А', 'Р', 'Ш', 'Р', 'У', 'Т'), listOf("МАРШРУТ", "ШТУРМ", "ТРАУР", "МАРТ", "ШУМ", "ТУР", "ШАР")),
+    WordLevelSpec(listOf('Г', 'О', 'Р', 'И', 'З', 'О', 'Н', 'Т'), listOf("ГОРИЗОНТ", "ТРОН", "ЗОНТ", "ТИГР", "ТОРГ", "ГОРН", "РИНГ")),
+    WordLevelSpec(listOf('С', 'Т', 'А', 'Н', 'Д', 'А', 'Р', 'Т'), listOf("СТАНДАРТ", "РАДАР", "ТАРАН", "СТАРТ", "СТАН", "ДАТА", "РАНА", "ДАР")),
+    WordLevelSpec(listOf('Л', 'А', 'Б', 'И', 'Р', 'И', 'Н', 'Т'), listOf("ЛАБИРИНТ", "БРАТ", "ЛИТР", "ТРАЛ", "БИНТ", "ТИР", "БАР")),
+    WordLevelSpec(listOf('К', 'О', 'Н', 'Т', 'Р', 'А', 'С', 'Т'), listOf("КОНТРАСТ", "СТАРТ", "ТРАКТ", "КОРТ", "ТРОС", "РОСТ", "КРАН", "ТАНК")),
+    WordLevelSpec(listOf('С', 'П', 'У', 'Т', 'Н', 'И', 'К', 'И'), listOf("СПУТНИКИ", "СПУТНИК", "КУСТ", "СТУК", "ПУСК", "ПИСК", "КИТ", "СУП"))
 ).map { spec ->
     // Guarantee every target word can actually be formed from spec.letters
     val available = spec.letters.groupingBy { it }.eachCount()

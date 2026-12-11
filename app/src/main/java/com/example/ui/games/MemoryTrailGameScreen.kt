@@ -83,10 +83,10 @@ fun MemoryTrailGameScreen(
 ) {
     val game = GameType.MEMORY_TRAIL
     val accent = game.domain.accentColor
-    val totalRounds = if (level <= 15) 2 else 3
+    val totalRounds = if (level <= 26) 2 else 3
     val gridSize = when (level) {
-        in 1..15 -> 4
-        in 16..35 -> 5
+        in 1..26 -> 4
+        in 27..54 -> 5
         else -> 6
     }
 
@@ -104,7 +104,7 @@ fun MemoryTrailGameScreen(
     var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
     val trailLength = remember(level, round) {
-        (4 + level / 6 + (round - 1)).coerceAtMost(gridSize * gridSize - 2)
+        (4 + level / 10 + (round - 1)).coerceAtMost(gridSize * gridSize - 2)
     }
     val trail = remember(level, runKey, round) {
         generateTrail(gridSize, trailLength, level * 709 + runKey * 37 + round * 97)
@@ -123,7 +123,7 @@ fun MemoryTrailGameScreen(
         visibleStepCount = 0
         userProgress = 0
         delay(300L)
-        val stepDelay = (440L - level * 4L).coerceAtLeast(220L)
+        val stepDelay = (440L - level * 3L).coerceAtLeast(210L)
         for (k in 1..trail.size) {
             visibleStepCount = k
             delay(stepDelay)

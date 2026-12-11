@@ -96,10 +96,10 @@ private data class MemoryCard(
 
 private fun buildPairDeck(level: Int): Triple<Int, Int, List<MemoryCard>> {
     val (cols, rows) = when (level) {
-        in 1..5 -> 3 to 2
-        in 6..12 -> 4 to 3
-        in 13..24 -> 4 to 4
-        in 25..38 -> 5 to 4
+        in 1..10 -> 3 to 2
+        in 11..24 -> 4 to 3
+        in 25..44 -> 4 to 4
+        in 45..62 -> 5 to 4
         else -> 6 to 6
     }
     val pairCount = (cols * rows) / 2
@@ -125,7 +125,7 @@ fun PairMatchGameScreen(
 
     var cards by remember(level, runKey) { mutableStateOf(initialCards) }
     var flippedIndices by remember(level, runKey) { mutableStateOf<List<Int>>(emptyList()) }
-    var isPeeking by remember(level, runKey) { mutableStateOf(level <= 15) }
+    var isPeeking by remember(level, runKey) { mutableStateOf(level <= 26) }
     var isResolving by remember(level, runKey) { mutableStateOf(false) }
     var moves by remember(level, runKey) { mutableIntStateOf(0) }
     var combo by remember(level, runKey) { mutableIntStateOf(0) }
@@ -136,9 +136,9 @@ fun PairMatchGameScreen(
 
     // Initial short peek on early levels
     LaunchedEffect(level, runKey) {
-        if (level <= 15) {
+        if (level <= 26) {
             isPeeking = true
-            delay((1500L - level * 50L).coerceAtLeast(700L))
+            delay((1500L - level * 32L).coerceAtLeast(700L))
             isPeeking = false
         }
     }

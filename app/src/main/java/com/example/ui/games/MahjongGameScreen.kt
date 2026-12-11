@@ -135,14 +135,14 @@ private fun isTileFree(tile: MahjongTile, remaining: List<MahjongTile>): Boolean
     return !blockedLeft || !blockedRight
 }
 
-// Guaranteed solvable Mahjong Solitaire generator across 50 levels
+// Guaranteed solvable Mahjong Solitaire generator across 80 levels
 private fun generateMahjongBoard(level: Int): List<MahjongTile> {
     val rng = Random(level * 4999 + 17)
-    val targetPairs = (6 + (level - 1) * 30 / 49).coerceAtMost(36) // 12 to 72 tiles
+    val targetPairs = (6 + (level - 1) * 30 / 79).coerceAtMost(36) // 12 to 72 tiles
     val maxLayers = when (level) {
-        in 1..10 -> 2
-        in 11..25 -> 3
-        in 26..40 -> 4
+        in 1..16 -> 2
+        in 17..38 -> 3
+        in 39..60 -> 4
         else -> 5
     }
 
@@ -172,7 +172,7 @@ private fun generateMahjongBoard(level: Int): List<MahjongTile> {
     }.toMutableList()
 
     val assigned = mutableListOf<MahjongTile>()
-    val symbolCount = (6 + level / 5).coerceIn(6, MAHJONG_SYMBOLS.size)
+    val symbolCount = (6 + level / 7).coerceIn(6, MAHJONG_SYMBOLS.size)
     var pairIdx = 0
 
     while (remaining.size >= 2) {

@@ -57,13 +57,13 @@ fun SequenceMemoryGameScreen(
     val accent = game.domain.accentColor
 
     val gridSize = when (level) {
-        in 1..15 -> 3
-        in 16..35 -> 4
+        in 1..26 -> 3
+        in 27..54 -> 4
         else -> 5
     }
-    val roundsInLevel = if (level <= 15) 2 else 3
-    val baseSeqLength = (3 + level / 6).coerceAtMost(10)
-    val flashMs = (560L - level * 6L).coerceAtLeast(260L)
+    val roundsInLevel = if (level <= 26) 2 else 3
+    val baseSeqLength = (3 + level / 10).coerceAtMost(10)
+    val flashMs = (560L - level * 4L).coerceAtLeast(250L)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(1) }

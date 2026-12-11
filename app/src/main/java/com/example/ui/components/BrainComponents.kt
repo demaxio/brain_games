@@ -238,11 +238,9 @@ fun GameType.icon(): ImageVector = when (this) {
 }
 
 fun levelTierLabel(level: Int): String = when (level) {
-    in 1..10 -> "Новичок"
-    in 11..20 -> "Практик"
-    in 21..30 -> "Эксперт"
-    in 31..40 -> "Мастер"
-    else -> "Гроссмейстер"
+    in 1..26 -> "Лёгкий"
+    in 27..54 -> "Средний"
+    else -> "Сложный"
 }
 
 fun formatDuration(ms: Long): String {
@@ -561,7 +559,7 @@ fun GamePlayScaffold(
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
-                                    text = "Ур.$level/50",
+                                    text = "Ур.$level/${game.maxLevels}",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = JetBrainsMonoFontFamily,
                                         fontWeight = FontWeight.Bold
@@ -657,7 +655,7 @@ fun GamePlayScaffold(
                     TutorialSectionBlock("Управление", game.tutorialControlRu, game.domain.accentColor)
                     TutorialSectionBlock("Совет на 3 ★", game.tutorialTipRu, StarGold)
                     Text(
-                        "Раздел: ${game.domain.titleRu} • Уровень $level/50 (${levelTierLabel(level)})",
+                        "Раздел: ${game.domain.titleRu} • Уровень $level/${game.maxLevels} (${levelTierLabel(level)})",
                         style = MaterialTheme.typography.labelMedium,
                         color = game.domain.accentColor
                     )
@@ -809,7 +807,7 @@ fun LevelResultOverlay(
     score: Int,
     durationMs: Long,
     level: Int,
-    maxLevels: Int = 50,
+    maxLevels: Int = 80,
     accentColor: Color,
     message: String? = null,
     onNextLevel: () -> Unit,

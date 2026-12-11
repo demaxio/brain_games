@@ -76,13 +76,13 @@ private data class BouncingRound(
 private fun generateBouncingRound(level: Int, round: Int): BouncingRound {
     val rng = Random(level * 1777 + round * 47)
     val ballCount = when (level) {
-        in 1..10 -> 3
-        in 11..25 -> 4
-        in 26..40 -> 5
+        in 1..14 -> 3
+        in 15..26 -> 4
+        in 27..54 -> 5
         else -> 6
     }
     val askHighest = rng.nextBoolean()
-    val minGap = (0.14f - level * 0.0018f).coerceAtLeast(0.055f)
+    val minGap = (0.14f - level * 0.0011f).coerceAtLeast(0.055f)
     val baseHeights = MutableList(ballCount) { i ->
         (0.28f + i * minGap).coerceAtMost(0.92f)
     }.shuffled(rng)
@@ -93,7 +93,7 @@ private fun generateBouncingRound(level: Int, round: Int): BouncingRound {
             color = BALL_COLORS[i % BALL_COLORS.size],
             maxBounceFraction = baseHeights[i],
             phaseOffset = rng.nextFloat() * PI.toFloat(),
-            speedMult = 0.85f + rng.nextFloat() * 0.35f + level * 0.006f
+            speedMult = 0.85f + rng.nextFloat() * 0.35f + level * 0.004f
         )
     }
     val target = if (askHighest) {
@@ -113,8 +113,8 @@ fun BouncingBallsGameScreen(
 ) {
     val game = GameType.BOUNCING_BALLS
     val accent = game.domain.accentColor
-    val totalRounds = (6 + level / 8).coerceAtMost(12)
-    val timeLimitMs = (36_000L - level * 220L).coerceAtLeast(22_000L)
+    val totalRounds = (6 + level / 12).coerceAtMost(12)
+    val timeLimitMs = (36_000L - level * 150L).coerceAtLeast(22_000L)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }

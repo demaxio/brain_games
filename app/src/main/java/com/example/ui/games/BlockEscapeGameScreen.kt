@@ -140,23 +140,23 @@ private fun findMinMovesToExit(gridSize: Int, initial: List<EscapeBlock>): Int {
 
 private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
     val gridSize = when {
-        level <= 12 -> 5
-        level <= 34 -> 6
+        level <= 20 -> 5
+        level <= 54 -> 6
         else -> 7
     }
     val exitRow = gridSize / 2
     val targetBlockCount = when {
-        level <= 8 -> 5
-        level <= 16 -> 7
-        level <= 26 -> 9
-        level <= 34 -> 10
+        level <= 13 -> 5
+        level <= 26 -> 7
+        level <= 40 -> 9
+        level <= 54 -> 10
         else -> 13
     }
     val minExpectedMoves = when {
-        level <= 8 -> 3
-        level <= 16 -> 5
-        level <= 26 -> 7
-        level <= 34 -> 9
+        level <= 13 -> 3
+        level <= 26 -> 5
+        level <= 40 -> 7
+        level <= 54 -> 9
         else -> 11
     }
 
@@ -170,7 +170,7 @@ private fun generateBlockEscapeLevel(level: Int): EscapeLevel {
         while (blocks.size < targetBlockCount && tries < 95) {
             tries++
             val horiz = rng.nextBoolean()
-            val len = if (gridSize >= 6 && rng.nextInt(if (level >= 35) 3 else 4) == 0) 3 else 2
+            val len = if (gridSize >= 6 && rng.nextInt(if (level >= 55) 3 else 4) == 0) 3 else 2
             val r = if (horiz) rng.nextInt(gridSize) else rng.nextInt(gridSize - len + 1)
             val c = if (horiz) rng.nextInt(gridSize - len + 1) else rng.nextInt(gridSize)
             if (horiz && r == exitRow) continue

@@ -54,9 +54,9 @@ private data class MathQuestion(
 private fun generateMathQuestion(level: Int, qIndex: Int): MathQuestion {
     val rng = Random(level * 2029 + qIndex * 53)
     val (expr, ans) = when (level) {
-        in 1..10 -> {
-            val a = rng.nextInt(2, 10 + level * 2)
-            val b = rng.nextInt(1, 10 + level)
+        in 1..16 -> {
+            val a = rng.nextInt(2, 10 + level)
+            val b = rng.nextInt(1, 10 + level / 2)
             if (rng.nextBoolean()) "$a + $b = ?" to (a + b)
             else {
                 val big = maxOf(a, b)
@@ -64,11 +64,11 @@ private fun generateMathQuestion(level: Int, qIndex: Int): MathQuestion {
                 "$big − $small = ?" to (big - small)
             }
         }
-        in 11..24 -> {
+        in 17..38 -> {
             when (rng.nextInt(3)) {
                 0 -> {
-                    val a = rng.nextInt(12, 45 + level)
-                    val b = rng.nextInt(8, 35 + level)
+                    val a = rng.nextInt(12, 45 + level / 2)
+                    val b = rng.nextInt(8, 35 + level / 2)
                     "$a + $b = ?" to (a + b)
                 }
                 1 -> {
@@ -83,7 +83,7 @@ private fun generateMathQuestion(level: Int, qIndex: Int): MathQuestion {
                 }
             }
         }
-        in 25..38 -> {
+        in 39..58 -> {
             when (rng.nextInt(3)) {
                 0 -> {
                     val b = rng.nextInt(2, 12)
@@ -135,8 +135,8 @@ fun SpeedMathGameScreen(
 ) {
     val game = GameType.SPEED_MATH
     val accent = game.domain.accentColor
-    val totalQuestions = (8 + level / 6).coerceAtMost(16)
-    val timeLimitMs = (36_000L - level * 260L).coerceAtLeast(20_000L)
+    val totalQuestions = (8 + level / 9).coerceAtMost(16)
+    val timeLimitMs = (36_000L - level * 170L).coerceAtLeast(20_000L)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var qIndex by remember(level, runKey) { mutableIntStateOf(0) }

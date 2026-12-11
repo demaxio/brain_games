@@ -168,16 +168,16 @@ private fun generateInitialIce(level: Int, size: Int, rng: Random): IntArray {
     val ice = IntArray(size * size)
     if (level < 4) return ice
     val count = when {
-        level <= 10 -> 3
-        level <= 16 -> 5
-        level <= 34 -> 8 + (level - 17) / 6
-        else -> 12 + (level - 35) / 4
+        level <= 13 -> 3
+        level <= 26 -> 5
+        level <= 54 -> 8 + (level - 27) / 9
+        else -> (12 + (level - 55) / 6).coerceAtMost(18)
     }
     val candidates = (size until size * size).shuffled(rng)
     for (idx in candidates.take(count)) {
         ice[idx] = when {
-            level >= 35 -> if (rng.nextInt(2) == 0) 2 else 1
-            level >= 17 -> if (rng.nextInt(3) == 0) 2 else 1
+            level >= 55 -> if (rng.nextInt(2) == 0) 2 else 1
+            level >= 27 -> if (rng.nextInt(3) == 0) 2 else 1
             else -> 1
         }
     }
@@ -186,10 +186,10 @@ private fun generateInitialIce(level: Int, size: Int, rng: Random): IntArray {
 
 private fun generateMatch3Board(size: Int, numColors: Int, level: Int, ice: IntArray, rng: Random): IntArray {
     val board = IntArray(size * size)
-    val cratePositions = if (level >= 10) {
+    val cratePositions = if (level >= 15) {
         val count = when {
-            level <= 16 -> 1
-            level <= 34 -> 3
+            level <= 26 -> 1
+            level <= 54 -> 3
             else -> 5
         }
         (0 until size * size)
@@ -262,20 +262,20 @@ fun MatchThreeGameScreen(
     val game = GameType.MATCH_THREE
     val accent = game.domain.accentColor
     val gridSize = when {
-        level <= 16 -> 6
-        level <= 34 -> 7
+        level <= 26 -> 6
+        level <= 54 -> 7
         else -> 8
     }
-    val numColors = if (level <= 16) 5 else 6
+    val numColors = if (level <= 26) 5 else 6
     val maxMoves = when {
-        level <= 16 -> 18 + level / 4
-        level <= 34 -> 22 + (level - 16) / 5
-        else -> 25 + (level - 34) / 4
+        level <= 26 -> 18 + level / 6
+        level <= 54 -> 22 + (level - 26) / 7
+        else -> 25 + (level - 54) / 6
     }
     val targetScore = when {
-        level <= 16 -> 360 + level * 35
-        level <= 34 -> 950 + (level - 16) * 50
-        else -> 1950 + (level - 34) * 70
+        level <= 26 -> 360 + level * 22
+        level <= 54 -> 960 + (level - 26) * 34
+        else -> 1950 + (level - 54) * 45
     }
 
     var runKey by remember(level) { mutableIntStateOf(0) }

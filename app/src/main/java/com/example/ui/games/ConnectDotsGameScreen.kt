@@ -78,16 +78,16 @@ private data class ConnectDotsPuzzle(
 
 private fun generateConnectDotsPuzzle(level: Int): ConnectDotsPuzzle {
     val size = when {
-        level <= 16 -> 4
-        level <= 34 -> 5
-        level <= 42 -> 6
+        level <= 26 -> 4
+        level <= 54 -> 5
+        level <= 67 -> 6
         else -> 7
     }
     val desiredPairs = when {
-        level <= 8 -> 3
-        level <= 25 -> 4
-        level <= 34 -> 5
-        level <= 42 -> 6
+        level <= 13 -> 3
+        level <= 40 -> 4
+        level <= 54 -> 5
+        level <= 67 -> 6
         else -> 7
     }
 

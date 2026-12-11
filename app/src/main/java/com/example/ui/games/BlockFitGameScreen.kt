@@ -127,14 +127,14 @@ private val FIT_COLORS = listOf(
 
 private fun randomFitTray(rng: Random, level: Int): List<FitPiece?> {
     val pool = when {
-        level <= 16 -> FIT_SHAPES_TIER1
-        level <= 34 -> FIT_SHAPES_TIER2
+        level <= 26 -> FIT_SHAPES_TIER1
+        level <= 54 -> FIT_SHAPES_TIER2
         else -> FIT_SHAPES_TIER3
     }
     return List(3) {
         // In Tier 2 reduce frequency of 1x1 helper block; in Tier 3 no 1x1 at all
         var idx = rng.nextInt(pool.size)
-        if (level in 17..34 && idx == 0 && rng.nextInt(3) != 0) {
+        if (level in 27..54 && idx == 0 && rng.nextInt(3) != 0) {
             idx = rng.nextInt(1, pool.size)
         }
         val shape = pool[idx]
@@ -169,23 +169,23 @@ fun BlockFitGameScreen(
     val game = GameType.BLOCK_FIT
     val accent = game.domain.accentColor
     val gridSize = when {
-        level <= 16 -> 7
-        level <= 34 -> 8
+        level <= 26 -> 7
+        level <= 54 -> 8
         else -> 9
     }
     val targetScore = when {
-        level <= 16 -> 150 + level * 15
-        level <= 34 -> 440 + (level - 16) * 35
-        else -> 1150 + (level - 34) * 55
+        level <= 26 -> 140 + level * 11
+        level <= 54 -> 450 + (level - 26) * 24
+        else -> 1150 + (level - 54) * 35
     }
     val star3Lines = when {
-        level <= 16 -> 2
-        level <= 34 -> 4
+        level <= 26 -> 2
+        level <= 54 -> 4
         else -> 6
     }
     val star3TimeMs = when {
-        level <= 16 -> 90_000L
-        level <= 34 -> 110_000L
+        level <= 26 -> 90_000L
+        level <= 54 -> 110_000L
         else -> 130_000L
     }
     val density = LocalDensity.current
@@ -196,10 +196,10 @@ fun BlockFitGameScreen(
     var tray by remember(level, runKey) { mutableStateOf(randomFitTray(rng, level)) }
     var board by remember(level, runKey) {
         val prefill = when {
-            level <= 4 -> 0
-            level <= 16 -> 2 + (level - 5) / 4
-            level <= 34 -> 6 + (level - 17) / 3
-            else -> 12 + (level - 35) / 2
+            level <= 6 -> 0
+            level <= 26 -> 2 + (level - 7) / 5
+            level <= 54 -> 6 + (level - 27) / 4
+            else -> (13 + (level - 55) / 3).coerceAtMost(22)
         }
         val init = MutableList<Color?>(gridSize * gridSize) { null }
         val candidates = (0 until init.size).shuffled(rng)

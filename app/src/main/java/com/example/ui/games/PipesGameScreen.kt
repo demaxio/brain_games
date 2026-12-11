@@ -109,16 +109,16 @@ private fun isCellFullyMatched(size: Int, masks: List<Int>, r: Int, c: Int): Boo
 
 private fun generateLoopsLevel(level: Int): LoopsLevel {
     val size = when (level) {
-        in 1..12 -> 4
-        in 13..30 -> 5
-        in 31..44 -> 6
+        in 1..20 -> 4
+        in 21..44 -> 5
+        in 45..64 -> 6
         else -> 7
     }
     val rng = Random(level * 9137 + size * 43)
     val solved = IntArray(size * size)
 
     // Create closed loops & organic network using edge activation (Infinity Loop style)
-    val edgeDensity = (0.44f + level * 0.004f).coerceAtMost(0.65f)
+    val edgeDensity = (0.44f + level * 0.0028f).coerceAtMost(0.65f)
     for (r in 0 until size) {
         for (c in 0 until size) {
             if (c < size - 1 && rng.nextFloat() < edgeDensity) {

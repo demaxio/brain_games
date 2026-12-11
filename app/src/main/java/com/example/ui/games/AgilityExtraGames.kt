@@ -63,8 +63,8 @@ fun ReflexSignalGameScreen(
 ) {
     val game = GameType.REFLEX_SIGNAL
     val accent = game.domain.accentColor
-    val totalRounds = (4 + level / 12).coerceAtMost(8)
-    val maxReactionWindowMs = (950L - level * 8L).coerceAtLeast(480L)
+    val totalRounds = (4 + level / 18).coerceAtMost(8)
+    val maxReactionWindowMs = (950L - level * 5L).coerceAtLeast(480L)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -91,7 +91,7 @@ fun ReflexSignalGameScreen(
         signalState = 0
         delay(rng.nextLong(900L, 2100L))
         if (finished) return@LaunchedEffect
-        if (level >= 8 && rng.nextFloat() < 0.45f) {
+        if (level >= 12 && rng.nextFloat() < 0.45f) {
             signalState = 1 // Decoy Amber flash!
             feedback = "Осторожно, это жёлтый — ждите зелёный!"
             delay(rng.nextLong(650L, 1200L))
@@ -224,9 +224,9 @@ fun OrbitTapGameScreen(
 ) {
     val game = GameType.ORBIT_TAP
     val accent = game.domain.accentColor
-    val targetHits = (5 + level / 8).coerceAtMost(12)
-    val arcSweepDeg = (72f - level * 0.85f).coerceAtLeast(30f)
-    val speedDegPerTick = (3.4f + level * 0.08f).coerceAtMost(7.5f)
+    val targetHits = (5 + level / 12).coerceAtMost(12)
+    val arcSweepDeg = (72f - level * 0.55f).coerceAtLeast(28f)
+    val speedDegPerTick = (3.4f + level * 0.052f).coerceAtMost(7.6f)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var angleDeg by remember(level, runKey) { mutableFloatStateOf(0f) }

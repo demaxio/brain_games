@@ -56,11 +56,11 @@ private data class MazeBoard(
 
 private fun generateMaze(level: Int): MazeBoard {
     val size = when {
-        level <= 8 -> 7
-        level <= 16 -> 9
-        level <= 26 -> 11
-        level <= 34 -> 13
-        level <= 42 -> 15
+        level <= 13 -> 7
+        level <= 26 -> 9
+        level <= 40 -> 11
+        level <= 54 -> 13
+        level <= 67 -> 15
         else -> 17
     }
     val rng = Random(level * 6271 + 43)
@@ -119,9 +119,9 @@ fun MazeRunnerGameScreen(
     val game = GameType.MAZE_RUNNER
     val accent = game.domain.accentColor
     val timeLimitMs = when {
-        level <= 16 -> 26_000L + (level / 9) * 4_000L
-        level <= 34 -> 34_000L + ((level - 17) / 9) * 4_000L
-        else -> 42_000L + ((level - 35) / 8) * 4_000L
+        level <= 26 -> 26_000L + (level / 14) * 4_000L
+        level <= 54 -> 34_000L + ((level - 27) / 14) * 4_000L
+        else -> 42_000L + ((level - 55) / 13) * 4_000L
     }
 
     var runKey by remember(level) { mutableIntStateOf(0) }

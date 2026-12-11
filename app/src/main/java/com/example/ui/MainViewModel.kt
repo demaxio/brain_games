@@ -161,9 +161,9 @@ class MainViewModel(private val repository: BrainRepository) : ViewModel() {
                     domain = dom,
                     indexScore = 0,
                     completedLevels = 0,
-                    totalLevels = count * 50,
+                    totalLevels = count * 80,
                     earnedStars = 0,
-                    maxStars = count * 150,
+                    maxStars = count * 240,
                     unlockedGamesCount = GameType.forDomain(dom).count { it.requiredStarsToUnlock == 0 },
                     totalGamesCount = count
                 )

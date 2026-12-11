@@ -66,8 +66,8 @@ private data class StroopPrompt(
 private fun generateStroopPrompt(level: Int, round: Int): StroopPrompt {
     val rng = Random(level * 4099 + round * 79)
     val poolSize = when (level) {
-        in 1..12 -> 3
-        in 13..28 -> 4
+        in 1..20 -> 3
+        in 21..46 -> 4
         else -> 6
     }
     val pool = STROOP_COLORS.take(poolSize)
@@ -90,8 +90,8 @@ fun StroopSprintGameScreen(
 ) {
     val game = GameType.STROOP_SPRINT
     val accent = game.domain.accentColor
-    val totalRounds = (10 + level / 5).coerceAtMost(20)
-    val timeLimitMs = (32_000L - level * 220L).coerceAtLeast(18_000L)
+    val totalRounds = (10 + level / 8).coerceAtMost(20)
+    val timeLimitMs = (32_000L - level * 150L).coerceAtLeast(18_000L)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }

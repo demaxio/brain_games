@@ -524,7 +524,7 @@ class BrainRepository(private val dao: ProgressDao) {
             for (raw in levelArr) {
                 val obj = raw as? Map<String, Any?> ?: continue
                 val gameId = obj["gameId"] as? String ?: continue
-                val level = ((obj["level"] as? Number)?.toInt() ?: 1).coerceIn(1, 50)
+                val level = ((obj["level"] as? Number)?.toInt() ?: 1).coerceIn(1, GameType.fromId(gameId).maxLevels)
                 val stars = ((obj["stars"] as? Number)?.toInt() ?: 0).coerceIn(0, 3)
                 importedLevels.add(
                     LevelProgressEntity(

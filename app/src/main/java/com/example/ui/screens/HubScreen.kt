@@ -635,7 +635,7 @@ fun GameCard(
                         trackColor = accent.copy(alpha = 0.16f)
                     )
                     Text(
-                        text = "${summary.completedLevels}/50",
+                        text = "${summary.completedLevels}/${game.maxLevels}",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = JetBrainsMonoFontFamily,
                             fontWeight = FontWeight.SemiBold

@@ -86,9 +86,9 @@ private val BASE_COLORS = listOf(
 private fun generateOddRound(level: Int, round: Int): OddRound {
     val rng = Random(level * 997 + round * 31)
     val gridSize = when (level) {
-        in 1..8 -> 3
-        in 9..20 -> 4
-        in 21..35 -> 5
+        in 1..16 -> 3
+        in 17..36 -> 4
+        in 37..58 -> 5
         else -> 6
     }
     val total = gridSize * gridSize
@@ -99,7 +99,7 @@ private fun generateOddRound(level: Int, round: Int): OddRound {
         0 -> {
             // Subtle color shade difference (tighter delta as level rises)
             val pair = SHAPE_PAIRS[rng.nextInt(SHAPE_PAIRS.size)]
-            val delta = (0.36f - level * 0.005f).coerceAtLeast(0.11f)
+            val delta = (0.36f - level * 0.0032f).coerceAtLeast(0.11f)
             val oddColor = Color(
                 red = (baseColor.red + delta).coerceIn(0f, 1f),
                 green = (baseColor.green - delta * 0.6f).coerceIn(0f, 1f),
@@ -141,7 +141,7 @@ private fun generateOddRound(level: Int, round: Int): OddRound {
         else -> {
             // Shape or rotation difference
             val pair = SHAPE_PAIRS[rng.nextInt(SHAPE_PAIRS.size)]
-            val rotateMode = rng.nextBoolean() && level >= 10
+            val rotateMode = rng.nextBoolean() && level >= 16
             OddRound(
                 gridSize = gridSize,
                 oddIndex = oddIdx,
@@ -168,8 +168,8 @@ fun OddOneOutGameScreen(
 ) {
     val game = GameType.ODD_ONE_OUT
     val accent = game.domain.accentColor
-    val totalRounds = (5 + level / 8).coerceAtMost(10)
-    val timeLimitMs = (35_000L - level * 250L).coerceAtLeast(18_000L)
+    val totalRounds = (5 + level / 13).coerceAtMost(10)
+    val timeLimitMs = (35_000L - level * 170L).coerceAtLeast(18_000L)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(1) }

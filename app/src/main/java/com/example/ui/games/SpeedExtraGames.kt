@@ -57,14 +57,14 @@ fun QuickCompareGameScreen(
     val game = GameType.QUICK_COMPARE
     val accent = game.domain.accentColor
     val totalRounds = when {
-        level <= 16 -> 10 + level / 6
-        level <= 34 -> 14 + (level - 16) / 6
-        else -> 18 + (level - 34) / 8
+        level <= 26 -> 10 + level / 9
+        level <= 54 -> 14 + (level - 26) / 9
+        else -> 18 + (level - 54) / 12
     }
     val timeLimitMs = when {
-        level <= 16 -> 30_000L - level * 200L
-        level <= 34 -> 25_000L - (level - 16) * 200L
-        else -> (20_000L - (level - 34) * 200L).coerceAtLeast(16_000L)
+        level <= 26 -> 30_000L - level * 140L
+        level <= 54 -> 25_000L - (level - 26) * 140L
+        else -> (20_000L - (level - 54) * 140L).coerceAtLeast(16_000L)
     }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
@@ -79,20 +79,20 @@ fun QuickCompareGameScreen(
     val (leftText, rightText, rel) = remember(level, runKey, round) {
         val rng = Random(level * 2707 + round * 31 + runKey * 19)
         val a = when {
-            level <= 16 -> rng.nextInt(10, 45 + level * 2)
-            level <= 34 -> rng.nextInt(25, 90 + level * 2)
-            else -> rng.nextInt(30, 140 + level * 2)
+            level <= 26 -> rng.nextInt(10, 45 + level)
+            level <= 54 -> rng.nextInt(25, 90 + (level - 26) * 2)
+            else -> rng.nextInt(30, 140 + (level - 54) * 2)
         }
         val deltaRange = when {
-            level <= 16 -> 12
-            level <= 34 -> 7
+            level <= 26 -> 12
+            level <= 54 -> 7
             else -> 4
         }
         val b = if (rng.nextFloat() < 0.25f) a else (a + rng.nextInt(-deltaRange, deltaRange + 1)).coerceAtLeast(1)
 
         fun formatSide(v: Int): String = when {
-            level <= 16 -> "$v"
-            level <= 34 -> if (rng.nextBoolean()) {
+            level <= 26 -> "$v"
+            level <= 54 -> if (rng.nextBoolean()) {
                 val p = rng.nextInt(3, (v - 2).coerceAtLeast(4))
                 "$p + ${v - p}"
             } else {
@@ -269,28 +269,28 @@ fun FastSortGameScreen(
     val game = GameType.FAST_SORT
     val accent = game.domain.accentColor
     val gridSize = when {
-        level <= 16 -> 3
-        level <= 34 -> 4
+        level <= 26 -> 3
+        level <= 54 -> 4
         else -> 5
     }
     val totalCount = gridSize * gridSize
     val timeLimitMs = when {
-        level <= 16 -> 24_000L - level * 250L
-        level <= 34 -> 27_000L - (level - 16) * 250L
-        else -> (30_000L - (level - 34) * 300L).coerceAtLeast(24_000L)
+        level <= 26 -> 24_000L - level * 160L
+        level <= 54 -> 27_000L - (level - 26) * 160L
+        else -> (30_000L - (level - 54) * 190L).coerceAtLeast(24_000L)
     }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val sortedValues = remember(level, runKey) {
         val rng = Random(level * 3907 + runKey * 23)
         val base = when {
-            level <= 16 -> 1
-            level <= 34 -> rng.nextInt(10, 40)
+            level <= 26 -> 1
+            level <= 54 -> rng.nextInt(10, 40)
             else -> rng.nextInt(18, 65)
         }
         val step = when {
-            level <= 16 -> 1
-            level <= 34 -> rng.nextInt(2, 5)
+            level <= 26 -> 1
+            level <= 54 -> rng.nextInt(2, 5)
             else -> rng.nextInt(3, 8)
         }
         List(totalCount) { base + it * step }

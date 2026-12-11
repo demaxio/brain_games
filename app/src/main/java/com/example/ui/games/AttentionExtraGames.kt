@@ -88,14 +88,14 @@ fun CountTargetsGameScreen(
     val game = GameType.COUNT_TARGETS
     val accent = game.domain.accentColor
     val totalRounds = when {
-        level <= 16 -> 5 + level / 8
-        level <= 34 -> 7 + (level - 16) / 6
-        else -> 9 + (level - 34) / 10
+        level <= 26 -> 5 + level / 12
+        level <= 54 -> 7 + (level - 26) / 9
+        else -> 9 + (level - 54) / 12
     }
     val timeLimitMs = when {
-        level <= 16 -> 36_000L - level * 200L
-        level <= 34 -> 30_000L - (level - 16) * 200L
-        else -> (24_000L - (level - 34) * 200L).coerceAtLeast(19_000L)
+        level <= 26 -> 36_000L - level * 140L
+        level <= 54 -> 30_000L - (level - 26) * 140L
+        else -> (24_000L - (level - 54) * 140L).coerceAtLeast(19_000L)
     }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
@@ -108,15 +108,15 @@ fun CountTargetsGameScreen(
     var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
     val gridSize = when {
-        level <= 16 -> 4
-        level <= 34 -> 5
+        level <= 26 -> 4
+        level <= 54 -> 5
         else -> 6
     }
     val (targetIdx, cells, exactCount, options) = remember(level, runKey, round) {
         val rng = Random(level * 3001 + round * 59 + runKey * 19)
         val poolCount = when {
-            level <= 16 -> 3
-            level <= 34 -> 5
+            level <= 26 -> 3
+            level <= 54 -> 5
             else -> 7
         }
         val pool = ATT_ICONS.indices.shuffled(rng).take(poolCount)
@@ -304,16 +304,20 @@ fun SymbolHunterGameScreen(
 ) {
     val game = GameType.SYMBOL_HUNTER
     val accent = game.domain.accentColor
-    val gridSize = if (level <= 15) 4 else 5
-    val timeLimitMs = (28_000L - level * 150L).coerceAtLeast(16_000L)
+    val gridSize = when {
+        level <= 26 -> 4
+        level <= 54 -> 5
+        else -> 6
+    }
+    val timeLimitMs = (28_000L - level * 110L).coerceAtLeast(16_000L)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val (targetIdx, gridItems) = remember(level, runKey) {
         val rng = Random(level * 4129 + runKey * 31)
-        val pool = ATT_ICONS.indices.shuffled(rng).take((4 + level / 12).coerceAtMost(8))
+        val pool = ATT_ICONS.indices.shuffled(rng).take((4 + level / 16).coerceAtMost(8))
         val tgt = pool[0]
         val total = gridSize * gridSize
-        val targetCount = (4 + level / 10).coerceAtMost(total / 2)
+        val targetCount = (4 + level / 14).coerceAtMost(total / 2)
         val items = MutableList(total) { i ->
             if (i < targetCount) tgt else pool[rng.nextInt(1, pool.size)]
         }.shuffled(rng)
@@ -478,7 +482,7 @@ fun ShadowMatchGameScreen(
 ) {
     val game = GameType.SHADOW_MATCH
     val accent = game.domain.accentColor
-    val totalRounds = (6 + level / 9).coerceAtMost(12)
+    val totalRounds = (6 + level / 14).coerceAtMost(12)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -491,7 +495,7 @@ fun ShadowMatchGameScreen(
     val (targetPair, options) = remember(level, runKey, round) {
         val rng = Random(level * 5011 + round * 71 + runKey * 19)
         val picked = ATT_ICONS.shuffled(rng).take(4)
-        val rot = if (level >= 15) listOf(0f, 90f, 180f, 270f)[rng.nextInt(4)] else 0f
+        val rot = if (level >= 27) listOf(0f, 90f, 180f, 270f)[rng.nextInt(4)] else 0f
         (picked[0] to rot) to picked.shuffled(rng)
     }
 

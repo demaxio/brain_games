@@ -64,14 +64,14 @@ fun LogicScalesGameScreen(
     val game = GameType.LOGIC_SCALES
     val accent = game.domain.accentColor
     val totalRounds = when {
-        level <= 16 -> 6 + level / 8
-        level <= 34 -> 8 + (level - 16) / 6
-        else -> 11 + (level - 34) / 10
+        level <= 26 -> 6 + level / 12
+        level <= 54 -> 8 + (level - 26) / 9
+        else -> 11 + (level - 54) / 12
     }
     val timeLimitMs = when {
-        level <= 16 -> 36_000L - level * 200L
-        level <= 34 -> 30_000L - (level - 16) * 250L
-        else -> (24_000L - (level - 34) * 250L).coerceAtLeast(19_000L)
+        level <= 26 -> 36_000L - level * 140L
+        level <= 54 -> 30_000L - (level - 26) * 160L
+        else -> (24_000L - (level - 54) * 160L).coerceAtLeast(19_000L)
     }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
@@ -87,9 +87,9 @@ fun LogicScalesGameScreen(
         val rng = Random(level * 919 + round * 37 + runKey * 13)
         fun makeExpr(tierOverride: Int = level): Pair<String, Int> {
             return when {
-                tierOverride <= 16 -> {
-                    val a = rng.nextInt(3, 18 + level)
-                    val b = rng.nextInt(2, 15 + level)
+                tierOverride <= 26 -> {
+                    val a = rng.nextInt(3, 18 + level / 2)
+                    val b = rng.nextInt(2, 15 + level / 2)
                     if (rng.nextBoolean()) "$a + $b" to (a + b)
                     else {
                         val hi = maxOf(a, b) + 3
@@ -97,7 +97,7 @@ fun LogicScalesGameScreen(
                         "$hi − $lo" to (hi - lo)
                     }
                 }
-                tierOverride <= 34 -> {
+                tierOverride <= 54 -> {
                     val a = rng.nextInt(2, 10)
                     val b = rng.nextInt(2, 9)
                     val c = rng.nextInt(1, 14)
@@ -115,7 +115,7 @@ fun LogicScalesGameScreen(
         }
         val (lStr, lVal) = makeExpr()
         val (rStr, rVal) = if (rng.nextFloat() < 0.25f) {
-            if (level >= 35) {
+            if (level >= 55) {
                 val c = rng.nextInt(2, 12)
                 val target = lVal - c
                 val a = rng.nextInt(2, 10)
@@ -129,7 +129,7 @@ fun LogicScalesGameScreen(
             }
         } else {
             val cand = makeExpr()
-            if (level >= 35 && kotlin.math.abs(cand.second - lVal) > 6) {
+            if (level >= 55 && kotlin.math.abs(cand.second - lVal) > 6) {
                 val nudge = rng.nextInt(-3, 4)
                 val target = (lVal + nudge).coerceAtLeast(6)
                 val a = rng.nextInt(3, 10)
@@ -321,9 +321,9 @@ fun NumberSequenceGameScreen(
     val game = GameType.NUMBER_SEQUENCE
     val accent = game.domain.accentColor
     val totalRounds = when {
-        level <= 16 -> 5 + level / 10
-        level <= 34 -> 7 + (level - 16) / 10
-        else -> 9 + (level - 34) / 10
+        level <= 26 -> 5 + level / 14
+        level <= 54 -> 7 + (level - 26) / 14
+        else -> 9 + (level - 54) / 14
     }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
@@ -336,14 +336,14 @@ fun NumberSequenceGameScreen(
 
     val (seqDisplay, answer, options) = remember(level, runKey, round) {
         val rng = Random(level * 1423 + round * 61 + runKey * 17)
-        val len = if (level <= 34) 5 else 6
+        val len = if (level <= 54) 5 else 6
         val seq = when {
-            level <= 16 -> {
-                val start = rng.nextInt(1, 15 + level)
-                val step = rng.nextInt(2, 6 + level / 4)
+            level <= 26 -> {
+                val start = rng.nextInt(1, 15 + level / 2)
+                val step = rng.nextInt(2, 6 + level / 6)
                 List(len) { start + it * step }
             }
-            level <= 34 -> when ((level + round) % 3) {
+            level <= 54 -> when ((level + round) % 3) {
                 0 -> {
                     val start = rng.nextInt(2, 14)
                     var cur = start
@@ -392,11 +392,11 @@ fun NumberSequenceGameScreen(
                 }
             }
         }
-        val missingIdx = if (level <= 16) len - 1 else rng.nextInt(1, len)
+        val missingIdx = if (level <= 26) len - 1 else rng.nextInt(1, len)
         val ans = seq[missingIdx]
         val display = seq.mapIndexed { idx, v -> if (idx == missingIdx) "?" else "$v" }.joinToString("  •  ")
         val wrong = mutableSetOf<Int>()
-        val spreads = if (level >= 35) listOf(-4, -3, -2, -1, 1, 2, 3, 4) else listOf(-6, -4, -2, -1, 1, 2, 4, 6, 8)
+        val spreads = if (level >= 55) listOf(-4, -3, -2, -1, 1, 2, 3, 4) else listOf(-6, -4, -2, -1, 1, 2, 4, 6, 8)
         while (wrong.size < 3) {
             val cand = ans + spreads[rng.nextInt(spreads.size)]
             if (cand != ans && cand > 0) wrong.add(cand)
@@ -537,9 +537,9 @@ private fun rotateMask(mask: Int): Int {
 
 private fun buildCircuitLevel(level: Int): Triple<Int, List<PipeTile>, Pair<Int, Int>> {
     val size = when {
-        level <= 10 -> 3
-        level <= 16 -> 4
-        level <= 34 -> 5
+        level <= 13 -> 3
+        level <= 26 -> 4
+        level <= 54 -> 5
         else -> 6
     }
     val rng = Random(level * 2713 + 7)

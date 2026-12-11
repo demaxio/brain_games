@@ -78,21 +78,21 @@ private fun createInitialGrid(): IntArray {
 
 private fun createInitialOrbs(level: Int): List<AntixOrb> {
     val count = when {
-        level <= 8 -> 1
-        level <= 16 -> 2
-        level <= 26 -> 3
-        level <= 34 -> 4
-        level <= 42 -> 5
+        level <= 12 -> 1
+        level <= 26 -> 2
+        level <= 42 -> 3
+        level <= 54 -> 4
+        level <= 68 -> 5
         else -> 6
     }
     val baseSpeed = when {
-        level <= 16 -> 0.22f + level * 0.003f
-        level <= 34 -> 0.29f + (level - 16) * 0.0035f
-        else -> (0.37f + (level - 34) * 0.004f).coerceAtMost(0.46f)
+        level <= 26 -> 0.21f + level * 0.0028f
+        level <= 54 -> 0.29f + (level - 26) * 0.0028f
+        else -> (0.37f + (level - 54) * 0.0035f).coerceAtMost(0.46f)
     }
     val rng = Random(level * 631 + 11)
     return List(count) { i ->
-        val isFastOrb = (level >= 17 && i == count - 1) || (level >= 35 && i == count - 2)
+        val isFastOrb = (level >= 27 && i == count - 1) || (level >= 55 && i == count - 2)
         val spd = if (isFastOrb) baseSpeed * 1.40f else baseSpeed
         val sx = if (rng.nextBoolean()) spd else -spd
         val sy = if (rng.nextBoolean()) spd else -spd
@@ -107,10 +107,10 @@ private fun createInitialOrbs(level: Int): List<AntixOrb> {
 }
 
 private fun createHazardMines(level: Int, runKey: Int): Set<Pair<Int, Int>> {
-    if (level < 10) return emptySet()
+    if (level < 14) return emptySet()
     val count = when {
-        level <= 16 -> 1
-        level <= 34 -> 3
+        level <= 26 -> 1
+        level <= 54 -> 3
         else -> 5
     }
     val rng = Random(level * 919 + runKey * 37)
@@ -208,7 +208,7 @@ fun AntixGameScreen(
 ) {
     val game = GameType.ANTIX
     val accent = game.domain.accentColor
-    val targetPercent = (60 + (level - 1) * 25 / 49).coerceAtMost(85)
+    val targetPercent = (60 + (level - 1) * 25 / 79).coerceAtMost(85)
     val hasSentinel = level >= 6
     val ring = remember { outerRingCells() }
 

@@ -97,15 +97,15 @@ private val SHIKAKU_PALETTE = listOf(
 
 private fun generateShikakuPuzzle(level: Int): ShikakuPuzzle {
     val gridSize = when (level) {
-        in 1..10 -> 4
-        in 11..22 -> 5
-        in 23..36 -> 6
+        in 1..18 -> 4
+        in 19..38 -> 5
+        in 39..60 -> 6
         else -> 7
     }
     val maxArea = when (level) {
-        in 1..10 -> 4
-        in 11..22 -> 6
-        in 23..36 -> 8
+        in 1..18 -> 4
+        in 19..38 -> 6
+        in 39..60 -> 8
         else -> 10
     }
     val rng = Random(level * 6131 + gridSize * 97)

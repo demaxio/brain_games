@@ -88,7 +88,7 @@ private fun evaluateCrossings(
 }
 
 private fun generateUntangleLevel(level: Int): UntangleLevel {
-    val nodeCount = (5 + (level - 1) / 7).coerceIn(5, 12)
+    val nodeCount = (5 + (level - 1) / 11).coerceIn(5, 12)
     val rng = Random(level * 8191 + 17)
 
     // Construct a guaranteed planar graph: outer cycle + non-crossing polygon triangulation chords

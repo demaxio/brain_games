@@ -71,22 +71,22 @@ fun NumberFlashGameScreen(
     val game = GameType.NUMBER_FLASH
     val accent = game.domain.accentColor
     val roundsTotal = when {
-        level <= 16 -> 3
-        level <= 34 -> 4
+        level <= 26 -> 3
+        level <= 54 -> 4
         else -> 5
     }
     val digitCount = when {
-        level <= 8 -> 3
-        level <= 16 -> 4
-        level <= 26 -> 5
-        level <= 34 -> 6
-        level <= 42 -> 7
-        else -> 8 + (level - 43) / 4
+        level <= 13 -> 3
+        level <= 26 -> 4
+        level <= 40 -> 5
+        level <= 54 -> 6
+        level <= 67 -> 7
+        else -> 8 + (level - 68) / 7
     }.coerceAtMost(9)
     val showTimeMs = when {
-        level <= 16 -> 1600L - level * 15L
-        level <= 34 -> 1250L - (level - 16) * 14L
-        else -> (920L - (level - 34) * 15L).coerceAtLeast(650L)
+        level <= 26 -> 1600L - level * 10L
+        level <= 54 -> 1250L - (level - 26) * 10L
+        else -> (920L - (level - 54) * 10L).coerceAtLeast(650L)
     }
 
     var runKey by remember(level) { mutableIntStateOf(0) }
@@ -265,18 +265,18 @@ fun GridMemoryGameScreen(
     val game = GameType.GRID_MEMORY
     val accent = game.domain.accentColor
     val gridSize = when {
-        level <= 16 -> 3
-        level <= 34 -> 4
+        level <= 26 -> 3
+        level <= 54 -> 4
         else -> 5
     }
     val cellGoal = when {
-        level <= 16 -> 3 + level / 8
-        level <= 34 -> 5 + (level - 17) / 6
-        else -> (8 + (level - 35) / 5).coerceAtMost(11)
+        level <= 26 -> 3 + level / 13
+        level <= 54 -> 5 + (level - 27) / 9
+        else -> (8 + (level - 55) / 8).coerceAtMost(11)
     }
     val roundsTotal = when {
-        level <= 16 -> 2
-        level <= 34 -> 3
+        level <= 26 -> 2
+        level <= 54 -> 3
         else -> 4
     }
 
@@ -298,9 +298,9 @@ fun GridMemoryGameScreen(
     LaunchedEffect(level, runKey, round) {
         showing = true
         val flashMs = when {
-            level <= 16 -> 1500L - level * 12L
-            level <= 34 -> 1200L - (level - 16) * 12L
-            else -> (920L - (level - 34) * 10L).coerceAtLeast(720L)
+            level <= 26 -> 1500L - level * 8L
+            level <= 54 -> 1200L - (level - 26) * 8L
+            else -> (920L - (level - 54) * 7L).coerceAtLeast(720L)
         }
         delay(flashMs)
         showing = false
@@ -447,8 +447,8 @@ fun MissingItemGameScreen(
 ) {
     val game = GameType.MISSING_ITEM
     val accent = game.domain.accentColor
-    val totalRounds = (4 + level / 12).coerceAtMost(8)
-    val itemCount = (4 + level / 10).coerceAtMost(8)
+    val totalRounds = (4 + level / 18).coerceAtMost(8)
+    val itemCount = (4 + level / 16).coerceAtMost(8)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
@@ -469,7 +469,7 @@ fun MissingItemGameScreen(
 
     LaunchedEffect(level, runKey, round) {
         showingAll = true
-        delay((2000L - level * 15L).coerceAtLeast(1000L))
+        delay((2000L - level * 11L).coerceAtLeast(1000L))
         showingAll = false
     }
 

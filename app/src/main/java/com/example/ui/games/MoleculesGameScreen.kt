@@ -111,14 +111,14 @@ private fun canConnectMolecules(
 
 private fun generateMoleculesPuzzle(level: Int): MoleculesPuzzle {
     val gridSize = when (level) {
-        in 1..14 -> 5
-        in 15..34 -> 6
+        in 1..24 -> 5
+        in 25..54 -> 6
         else -> 7
     }
     val desiredAtoms = when (level) {
-        in 1..10 -> 5 + level / 3
-        in 11..25 -> 8 + (level - 10) / 4
-        else -> 11 + (level - 25) / 8
+        in 1..20 -> 5 + level / 5
+        in 21..50 -> 8 + (level - 20) / 6
+        else -> 11 + (level - 50) / 10
     }.coerceAtMost(14)
 
     val rng = Random(level * 6733 + gridSize * 19)

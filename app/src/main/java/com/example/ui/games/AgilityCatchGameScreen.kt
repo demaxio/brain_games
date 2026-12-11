@@ -66,9 +66,9 @@ fun AgilityCatchGameScreen(
 ) {
     val game = GameType.AGILITY_CATCH
     val accent = game.domain.accentColor
-    val targetGoal = (10 + level / 3).coerceAtMost(26)
-    val orbLifeMs = (2400L - level * 24L).coerceAtLeast(1150L)
-    val spawnIntervalMs = (950L - level * 10L).coerceAtLeast(430L)
+    val targetGoal = (10 + level / 5).coerceAtMost(26)
+    val orbLifeMs = (2400L - level * 15L).coerceAtLeast(1150L)
+    val spawnIntervalMs = (950L - level * 6L).coerceAtLeast(430L)
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     var orbs by remember(level, runKey) { mutableStateOf<List<ReflexOrb>>(emptyList()) }
@@ -119,7 +119,7 @@ fun AgilityCatchGameScreen(
 
             if (spawnAccum >= spawnIntervalMs && updated.size < 5) {
                 spawnAccum = 0L
-                val isHazard = level >= 4 && rng.nextFloat() < (0.22f + level * 0.003f).coerceAtMost(0.35f)
+                val isHazard = level >= 6 && rng.nextFloat() < (0.22f + level * 0.0018f).coerceAtMost(0.36f)
                 updated.add(
                     ReflexOrb(
                         id = nextId++,

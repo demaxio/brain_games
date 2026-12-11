@@ -62,7 +62,7 @@ enum class GameType(
     val domain: CognitiveDomain,
     val requiredStarsToUnlock: Int,
     val unlockOrder: Int,
-    val maxLevels: Int = 50
+    val maxLevels: Int = 80
 ) {
     // --- INITIALLY UNLOCKED (4 games: Судоку, Быстрый счёт, Антикс, Три в ряд) ---
     SUDOKU(
@@ -277,7 +277,7 @@ enum class GameType(
         subtitleRu = "Сборка силуэта",
         rulesShortRu = "Заполните светлый силуэт на сетке всеми цветными деталями без наложений.",
         tutorialGoalRu = "Закройте каждую клетку силуэта предложенными геометрическими фигурами.",
-        tutorialControlRu = "Выберите фигуру внизу (нажмите кнопку поворота при необходимости) и коснитесь клетки силуэта для установки. Повторное нажатие на поставленную фигуру снимает её.",
+        tutorialControlRu = "Перетащите фигуру из нижнего лотка прямо в силуэт на поле. Нажмите на фигуру в лотке, чтобы выбрать её для поворота на 90°, а нажатие на поставленную деталь возвращает её назад.",
         tutorialTipRu = "Начинайте размещение с самых крупных и несимметричных фигур.",
         domain = CognitiveDomain.ATTENTION,
         requiredStarsToUnlock = 602,
