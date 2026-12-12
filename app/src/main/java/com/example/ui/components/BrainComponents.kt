@@ -95,10 +95,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -507,6 +509,9 @@ fun CognitiveRadarChart(
     }
 }
 
+val LocalGameRestart = staticCompositionLocalOf<(() -> Unit)?> { null }
+val LocalGameRestartCount = compositionLocalOf { 0 }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GamePlayScaffold(
@@ -519,6 +524,7 @@ fun GamePlayScaffold(
     onRestart: () -> Unit,
     content: @Composable (Modifier) -> Unit
 ) {
+    val hardRestart = LocalGameRestart.current
     var showHelp by remember { mutableStateOf(false) }
 
     BackHandler(enabled = showHelp) {
@@ -613,7 +619,13 @@ fun GamePlayScaffold(
                         Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = "Правила")
                     }
                     IconButton(
-                        onClick = onRestart,
+                        onClick = {
+                            if (hardRestart != null) {
+                                hardRestart()
+                            } else {
+                                onRestart()
+                            }
+                        },
                         modifier = Modifier.testTag("game_restart_button")
                     ) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Заново")
@@ -814,6 +826,7 @@ fun LevelResultOverlay(
     onRetry: () -> Unit,
     onExitToMap: () -> Unit
 ) {
+    val hardRestart = LocalGameRestart.current
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
 
@@ -990,7 +1003,13 @@ fun LevelResultOverlay(
                         AutoResizeText("Уровни")
                     }
                     Button(
-                        onClick = onRetry,
+                        onClick = {
+                            if (hardRestart != null) {
+                                hardRestart()
+                            } else {
+                                onRetry()
+                            }
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)

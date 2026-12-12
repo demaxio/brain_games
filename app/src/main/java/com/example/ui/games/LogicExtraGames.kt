@@ -49,6 +49,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -74,7 +75,8 @@ fun LogicScalesGameScreen(
         else -> (24_000L - (level - 54) * 160L).coerceAtLeast(19_000L)
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     var score by remember(level, runKey) { mutableIntStateOf(0) }
     var mistakes by remember(level, runKey) { mutableIntStateOf(0) }
@@ -326,7 +328,8 @@ fun NumberSequenceGameScreen(
         else -> 9 + (level - 54) / 14
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     var score by remember(level, runKey) { mutableIntStateOf(0) }
     var mistakes by remember(level, runKey) { mutableIntStateOf(0) }

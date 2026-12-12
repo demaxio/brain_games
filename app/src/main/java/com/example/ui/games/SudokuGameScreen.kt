@@ -49,6 +49,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -61,14 +62,14 @@ private data class SudokuPuzzle(
     val solution: IntArray
 )
 
-private fun generateSudokuPuzzle(level: Int): SudokuPuzzle {
+private fun generateSudokuPuzzle(level: Int, runKey: Int = 0): SudokuPuzzle {
     val (size, boxRows, boxCols, clues) = when (level) {
         in 1..26 -> listOf(4, 2, 2, (12 - (level - 1) / 4).coerceAtLeast(6))
         in 27..54 -> listOf(6, 2, 3, (24 - (level - 27) * 9 / 27).coerceAtLeast(15))
         else -> listOf(9, 3, 3, (50 - (level - 55) * 24 / 25).coerceAtLeast(25))
     }
 
-    val rng = Random(level * 7919 + size * 131)
+    val rng = Random(level * 7919 + size * 131 + runKey * 997)
     // Base valid Latin pattern with box shifts: ((r * boxCols + r / boxRows + c) % size) + 1
     val grid = Array(size) { r ->
         IntArray(size) { c ->
@@ -125,27 +126,28 @@ fun SudokuGameScreen(
     val game = GameType.SUDOKU
     val accent = game.domain.accentColor
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
-    val puzzle = remember(level, runKey) { generateSudokuPuzzle(level) }
+    val initialRunKey = LocalGameRestartCount.current
+    var runKey by remember(level) { mutableIntStateOf(initialRunKey) }
+    val puzzle = remember(level, runKey) { generateSudokuPuzzle(level, runKey) }
 
-    var board by remember(puzzle) { mutableStateOf(puzzle.givens.copyOf()) }
-    var notes by remember(puzzle) { mutableStateOf(Array(puzzle.size * puzzle.size) { emptySet<Int>() }) }
-    var selectedCell by remember(puzzle) { mutableIntStateOf(-1) }
-    var notesMode by remember(puzzle) { mutableStateOf(false) }
-    var mistakes by remember(puzzle) { mutableIntStateOf(0) }
-    var hintsUsed by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
+    var board by remember(level, runKey) { mutableStateOf(puzzle.givens.copyOf()) }
+    var notes by remember(level, runKey) { mutableStateOf(Array(puzzle.size * puzzle.size) { emptySet<Int>() }) }
+    var selectedCell by remember(level, runKey) { mutableIntStateOf(-1) }
+    var notesMode by remember(level, runKey) { mutableStateOf(false) }
+    var mistakes by remember(level, runKey) { mutableIntStateOf(0) }
+    var hintsUsed by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L
         }
     }
 
-    val won = remember(board, finished) {
+    val won = remember(board, finished, level, runKey) {
         finished && board.indices.all { board[it] == puzzle.solution[it] }
     }
 

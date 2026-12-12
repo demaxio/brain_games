@@ -48,6 +48,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NeuroEmerald
 import com.example.ui.theme.NeuroRose
@@ -136,7 +137,8 @@ fun MentalChainGameScreen(
         else -> (920L - (level - 54) * 9L).coerceAtLeast(680L)
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var chainIdx by remember(level, runKey) { mutableIntStateOf(1) }
     var roundData by remember(level, runKey) { mutableStateOf(buildChainRound(level, 1, runKey)) }
     // stepIndex: 0 = start number, 1..ops.size = operation step, ops.size+1 = answer question

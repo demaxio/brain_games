@@ -183,24 +183,24 @@ fun TangramGameScreen(
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateTangramLevel(level) }
-    var trayPieces by remember(puzzle) { mutableStateOf(puzzle.pieces) }
-    var selectedPieceId by remember(puzzle) { mutableStateOf<Int?>(puzzle.pieces.firstOrNull()?.id) }
-    var placedCells by remember(puzzle) { mutableStateOf<Map<Pair<Int, Int>, Pair<Int, Color>>>(emptyMap()) }
-    var moves by remember(puzzle) { mutableIntStateOf(0) }
-    var score by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
-    var statusTip by remember(puzzle) { mutableStateOf("Перетащите фигуру в силуэт • Нажатие на деталь возвращает её") }
+    var trayPieces by remember(level, runKey) { mutableStateOf(puzzle.pieces) }
+    var selectedPieceId by remember(level, runKey) { mutableStateOf<Int?>(puzzle.pieces.firstOrNull()?.id) }
+    var placedCells by remember(level, runKey) { mutableStateOf<Map<Pair<Int, Int>, Pair<Int, Color>>>(emptyMap()) }
+    var moves by remember(level, runKey) { mutableIntStateOf(0) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
+    var statusTip by remember(level, runKey) { mutableStateOf("Перетащите фигуру в силуэт • Нажатие на деталь возвращает её") }
 
     val rootOriginState = remember { mutableStateOf(Offset.Zero) }
     val gridBoundsState = remember { mutableStateOf<Rect?>(null) }
-    val trayBoundsMap = remember(puzzle) { mutableStateMapOf<Int, Rect>() }
-    var draggingPieceId by remember(puzzle) { mutableStateOf<Int?>(null) }
-    var dragPointerRoot by remember(puzzle) { mutableStateOf(Offset.Zero) }
-    var boardCellSizePx by remember(puzzle) { mutableFloatStateOf(40f) }
+    val trayBoundsMap = remember(level, runKey) { mutableStateMapOf<Int, Rect>() }
+    var draggingPieceId by remember(level, runKey) { mutableStateOf<Int?>(null) }
+    var dragPointerRoot by remember(level, runKey) { mutableStateOf(Offset.Zero) }
+    var boardCellSizePx by remember(level, runKey) { mutableFloatStateOf(40f) }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L
@@ -457,7 +457,7 @@ fun TangramGameScreen(
                                             statusTip = "Перетащите деталь на силуэт или поверните на 90°"
                                         }
                                     }
-                                    .pointerInput(piece.id, puzzle, finished) {
+                                    .pointerInput(piece.id, level, runKey, finished) {
                                         if (finished) return@pointerInput
                                         detectDragGestures(
                                             onDragStart = { start ->

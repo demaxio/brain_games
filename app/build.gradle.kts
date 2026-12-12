@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.neurochallenge.mrvqtz"
     minSdk = 24
     targetSdk = 36
-    versionCode = 7
-    versionName = "1.1.5"
+    versionCode = 8
+    versionName = "1.1.6"
     buildConfigField("long", "BUILD_TIMESTAMP_MS", "${System.currentTimeMillis()}L")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

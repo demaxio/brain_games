@@ -46,6 +46,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
@@ -66,7 +67,8 @@ fun ReflexSignalGameScreen(
     val totalRounds = (4 + level / 18).coerceAtMost(8)
     val maxReactionWindowMs = (950L - level * 5L).coerceAtLeast(480L)
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     var signalState by remember(level, runKey, round) { mutableIntStateOf(0) } // 0=Wait(Red), 1=Fake(Amber), 2=Go(Green)
     var goShownAtMs by remember(level, runKey, round) { mutableLongStateOf(0L) }

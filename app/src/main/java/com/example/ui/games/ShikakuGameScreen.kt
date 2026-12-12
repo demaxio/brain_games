@@ -194,17 +194,17 @@ fun ShikakuGameScreen(
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateShikakuPuzzle(level) }
 
-    var placedRects by remember(puzzle) { mutableStateOf<List<Pair<ShikakuRect, Int>>>(emptyList()) }
-    var dragStart by remember(puzzle) { mutableStateOf<Pair<Int, Int>?>(null) }
-    var dragEnd by remember(puzzle) { mutableStateOf<Pair<Int, Int>?>(null) }
-    var colorCounter by remember(puzzle) { mutableIntStateOf(0) }
-    var hintsUsed by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
-    var score by remember(puzzle) { mutableIntStateOf(0) }
+    var placedRects by remember(level, runKey) { mutableStateOf<List<Pair<ShikakuRect, Int>>>(emptyList()) }
+    var dragStart by remember(level, runKey) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var dragEnd by remember(level, runKey) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var colorCounter by remember(level, runKey) { mutableIntStateOf(0) }
+    var hintsUsed by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L
@@ -325,7 +325,7 @@ fun ShikakuGameScreen(
                             .background(MaterialTheme.colorScheme.surface)
                             .border(2.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
                             .onSizeChanged { boardSizePx = it }
-                            .pointerInput(puzzle, finished, placedRects) {
+                            .pointerInput(level, runKey, finished, placedRects) {
                                 if (finished) return@pointerInput
                                 detectTapGestures { offset ->
                                     val cell = offsetToCell(offset) ?: return@detectTapGestures
@@ -335,7 +335,7 @@ fun ShikakuGameScreen(
                                     }
                                 }
                             }
-                            .pointerInput(puzzle, finished) {
+                            .pointerInput(level, runKey, finished) {
                                 if (finished) return@pointerInput
                                 detectDragGestures(
                                     onDragStart = { offset ->

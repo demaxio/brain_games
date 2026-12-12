@@ -159,15 +159,15 @@ fun RopeUntangleGameScreen(
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateUntangleLevel(level) }
-    var nodes by remember(puzzle) { mutableStateOf(puzzle.initialNodes) }
-    var draggedIndex by remember(puzzle) { mutableStateOf<Int?>(null) }
-    var moves by remember(puzzle) { mutableIntStateOf(0) }
-    var score by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
+    var nodes by remember(level, runKey) { mutableStateOf(puzzle.initialNodes) }
+    var draggedIndex by remember(level, runKey) { mutableStateOf<Int?>(null) }
+    var moves by remember(level, runKey) { mutableIntStateOf(0) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L
@@ -248,7 +248,7 @@ fun RopeUntangleGameScreen(
                             .clip(RoundedCornerShape(20.dp))
                             .background(MaterialTheme.colorScheme.surface)
                             .border(2.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                            .pointerInput(puzzle, finished) {
+                            .pointerInput(level, runKey, finished) {
                                 if (finished) return@pointerInput
                                 detectDragGestures(
                                     onDragStart = { offset ->

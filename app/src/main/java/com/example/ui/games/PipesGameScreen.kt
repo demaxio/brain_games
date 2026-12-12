@@ -178,15 +178,15 @@ fun PipesGameScreen(
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateLoopsLevel(level) }
-    var masks by remember(puzzle) { mutableStateOf(puzzle.masks) }
-    var tapRotations by remember(puzzle) { mutableStateOf(List(puzzle.masks.size) { 0 }) }
-    var moves by remember(puzzle) { mutableIntStateOf(0) }
-    var score by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
+    var masks by remember(level, runKey) { mutableStateOf(puzzle.masks) }
+    var tapRotations by remember(level, runKey) { mutableStateOf(List(puzzle.masks.size) { 0 }) }
+    var moves by remember(level, runKey) { mutableIntStateOf(0) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L

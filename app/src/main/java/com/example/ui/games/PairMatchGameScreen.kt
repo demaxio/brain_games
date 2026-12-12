@@ -151,7 +151,7 @@ fun PairMatchGameScreen(
     }
 
     // Resolve pair mismatch delay
-    LaunchedEffect(flippedIndices) {
+    LaunchedEffect(level, runKey, flippedIndices) {
         if (flippedIndices.size == 2) {
             isResolving = true
             val first = cards[flippedIndices[0]]

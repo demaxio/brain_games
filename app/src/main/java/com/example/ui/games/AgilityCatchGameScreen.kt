@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.example.domain.model.GameType
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -70,7 +71,8 @@ fun AgilityCatchGameScreen(
     val orbLifeMs = (2400L - level * 15L).coerceAtLeast(1150L)
     val spawnIntervalMs = (950L - level * 6L).coerceAtLeast(430L)
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var orbs by remember(level, runKey) { mutableStateOf<List<ReflexOrb>>(emptyList()) }
     var caught by remember(level, runKey) { mutableIntStateOf(0) }
     var lives by remember(level, runKey) { mutableIntStateOf(3) }

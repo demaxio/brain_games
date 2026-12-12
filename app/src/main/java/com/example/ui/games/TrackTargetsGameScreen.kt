@@ -39,6 +39,7 @@ import com.example.domain.model.GameType
 import com.example.ui.components.AutoResizeText
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.NeuroAmber
 import com.example.ui.theme.NeuroCyan
 import com.example.ui.theme.NeuroEmerald
@@ -124,7 +125,8 @@ fun TrackTargetsGameScreen(
         else -> 5
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(1) }
     var phase by remember(level, runKey) { mutableStateOf(MotPhase.MEMORIZE) }
     var spheres by remember(level, runKey) { mutableStateOf(buildMotRound(level, 1, runKey)) }

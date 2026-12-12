@@ -64,6 +64,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.NeuroAmber
 import com.example.ui.theme.NeuroCyan
 import com.example.ui.theme.StarGold
@@ -278,7 +279,8 @@ fun MatchThreeGameScreen(
         else -> 1950 + (level - 54) * 45
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     val rng = remember(level, runKey) { Random(level * 2749 + runKey * 61) }
     var iceGrid by remember(level, runKey) { mutableStateOf(generateInitialIce(level, gridSize, rng)) }
     val initialHadIce = remember(level, runKey) { iceGrid.any { it > 0 } }

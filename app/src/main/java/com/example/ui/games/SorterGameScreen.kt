@@ -62,6 +62,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NeuroAmber
 import com.example.ui.theme.NeuroCyan
@@ -154,22 +155,23 @@ fun SorterGameScreen(
         else -> (25_000L - (level - 54) * 150L).coerceAtLeast(21_000L)
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     val deck = remember(level, runKey) { generateSortDeck(level, totalCards, runKey) }
-    var index by remember(deck) { mutableIntStateOf(0) }
-    var correctCount by remember(deck) { mutableIntStateOf(0) }
-    var combo by remember(deck) { mutableIntStateOf(0) }
-    var score by remember(deck) { mutableIntStateOf(0) }
-    var remainingMs by remember(deck) { mutableLongStateOf(timeLimitMs) }
-    var elapsedMs by remember(deck) { mutableLongStateOf(0L) }
-    var flashState by remember(deck) { mutableStateOf<Boolean?>(null) } // true=ok, false=err
-    var finished by remember(deck) { mutableStateOf(false) }
-    var resultRecorded by remember(deck) { mutableStateOf(false) }
+    var index by remember(level, runKey) { mutableIntStateOf(0) }
+    var correctCount by remember(level, runKey) { mutableIntStateOf(0) }
+    var combo by remember(level, runKey) { mutableIntStateOf(0) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
+    var remainingMs by remember(level, runKey) { mutableLongStateOf(timeLimitMs) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var flashState by remember(level, runKey) { mutableStateOf<Boolean?>(null) } // true=ok, false=err
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
-    val dragOffsetX = remember(deck, index) { Animatable(0f) }
+    val dragOffsetX = remember(level, runKey, index) { Animatable(0f) }
 
-    LaunchedEffect(deck, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished && remainingMs > 0L) {
             delay(100L)
             remainingMs = (remainingMs - 100L).coerceAtLeast(0L)
@@ -324,7 +326,7 @@ fun SorterGameScreen(
                                     rotationZ = (dragOffsetX.value / 18f).coerceIn(-14f, 14f)
                                 }
                                 .border(2.5.dp, cardToneColor, RoundedCornerShape(26.dp))
-                                .pointerInput(index, finished) {
+                                .pointerInput(level, runKey, index, finished) {
                                     if (finished) return@pointerInput
                                     detectHorizontalDragGestures(
                                         onHorizontalDrag = { change, dragAmount ->

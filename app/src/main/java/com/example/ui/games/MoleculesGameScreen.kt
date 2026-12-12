@@ -219,16 +219,16 @@ fun MoleculesGameScreen(
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateMoleculesPuzzle(level) }
-    var bonds by remember(puzzle) { mutableStateOf<Map<Pair<Int, Int>, Int>>(emptyMap()) }
-    var selectedNodeId by remember(puzzle) { mutableStateOf<Int?>(null) }
-    var moves by remember(puzzle) { mutableIntStateOf(0) }
-    var score by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
-    var tipText by remember(puzzle) { mutableStateOf("Нажмите на две соседние молекулы по прямой, чтобы связать их") }
+    var bonds by remember(level, runKey) { mutableStateOf<Map<Pair<Int, Int>, Int>>(emptyMap()) }
+    var selectedNodeId by remember(level, runKey) { mutableStateOf<Int?>(null) }
+    var moves by remember(level, runKey) { mutableIntStateOf(0) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
+    var tipText by remember(level, runKey) { mutableStateOf("Нажмите на две соседние молекулы по прямой, чтобы связать их") }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L

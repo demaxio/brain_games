@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.example.domain.model.GameType
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -65,7 +66,8 @@ fun SequenceMemoryGameScreen(
     val baseSeqLength = (3 + level / 10).coerceAtMost(10)
     val flashMs = (560L - level * 4L).coerceAtLeast(250L)
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(1) }
     var sequence by remember(level, runKey, round) {
         mutableStateOf(

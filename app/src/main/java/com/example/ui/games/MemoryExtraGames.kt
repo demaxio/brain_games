@@ -56,6 +56,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -89,7 +90,8 @@ fun NumberFlashGameScreen(
         else -> (920L - (level - 54) * 10L).coerceAtLeast(650L)
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     var targetCode by remember(level, runKey, round) {
         val rng = Random(level * 1933 + round * 43 + runKey * 17)
@@ -280,7 +282,8 @@ fun GridMemoryGameScreen(
         else -> 4
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     val pattern = remember(level, runKey, round) {
         val rng = Random(level * 2311 + round * 53 + runKey * 11)
@@ -450,7 +453,8 @@ fun MissingItemGameScreen(
     val totalRounds = (4 + level / 18).coerceAtMost(8)
     val itemCount = (4 + level / 16).coerceAtMost(8)
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     var showingAll by remember(level, runKey, round) { mutableStateOf(true) }
     var mistakes by remember(level, runKey) { mutableIntStateOf(0) }

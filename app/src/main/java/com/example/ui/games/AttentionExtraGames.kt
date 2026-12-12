@@ -58,6 +58,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -98,7 +99,8 @@ fun CountTargetsGameScreen(
         else -> (24_000L - (level - 54) * 140L).coerceAtLeast(19_000L)
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     var score by remember(level, runKey) { mutableIntStateOf(0) }
     var mistakes by remember(level, runKey) { mutableIntStateOf(0) }
@@ -311,7 +313,8 @@ fun SymbolHunterGameScreen(
     }
     val timeLimitMs = (28_000L - level * 110L).coerceAtLeast(16_000L)
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     val (targetIdx, gridItems) = remember(level, runKey) {
         val rng = Random(level * 4129 + runKey * 31)
         val pool = ATT_ICONS.indices.shuffled(rng).take((4 + level / 16).coerceAtMost(8))
@@ -484,7 +487,8 @@ fun ShadowMatchGameScreen(
     val accent = game.domain.accentColor
     val totalRounds = (6 + level / 14).coerceAtMost(12)
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     var score by remember(level, runKey) { mutableIntStateOf(0) }
     var mistakes by remember(level, runKey) { mutableIntStateOf(0) }

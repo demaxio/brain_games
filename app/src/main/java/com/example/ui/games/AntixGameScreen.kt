@@ -47,6 +47,7 @@ import com.example.ui.components.AlignedDPad
 import com.example.ui.components.AutoResizeText
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.NeuroAmber
 import com.example.ui.theme.NeuroCyan
 import com.example.ui.theme.NeuroEmerald
@@ -212,7 +213,8 @@ fun AntixGameScreen(
     val hasSentinel = level >= 6
     val ring = remember { outerRingCells() }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     val rng = remember(level, runKey) { Random(level * 811 + runKey * 43) }
     var grid by remember(level, runKey) { mutableStateOf(createInitialGrid()) }
     var orbs by remember(level, runKey) { mutableStateOf(createInitialOrbs(level)) }

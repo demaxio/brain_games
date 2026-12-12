@@ -54,6 +54,7 @@ import com.example.domain.model.GameType
 import com.example.ui.components.AutoResizeText
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.NeuroEmerald
 import com.example.ui.theme.NeuroRose
 import kotlinx.coroutines.delay
@@ -191,7 +192,8 @@ fun BlockFitGameScreen(
     val density = LocalDensity.current
     val dragLiftPx = remember(density) { with(density) { 58.dp.toPx() } }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     val rng = remember(level, runKey) { Random(level * 3571 + runKey * 97) }
     var tray by remember(level, runKey) { mutableStateOf(randomFitTray(rng, level)) }
     var board by remember(level, runKey) {

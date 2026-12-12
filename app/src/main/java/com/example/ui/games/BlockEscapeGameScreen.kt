@@ -246,15 +246,15 @@ fun BlockEscapeGameScreen(
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateBlockEscapeLevel(level) }
-    var blocks by remember(puzzle) { mutableStateOf(puzzle.blocks) }
-    var selectedId by remember(puzzle) { mutableIntStateOf(0) }
-    var moves by remember(puzzle) { mutableIntStateOf(0) }
-    var score by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
+    var blocks by remember(level, runKey) { mutableStateOf(puzzle.blocks) }
+    var selectedId by remember(level, runKey) { mutableIntStateOf(0) }
+    var moves by remember(level, runKey) { mutableIntStateOf(0) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L
@@ -451,7 +451,7 @@ fun BlockEscapeGameScreen(
                                 animationSpec = spring(stiffness = Spring.StiffnessMedium),
                                 label = "escape_block_scale"
                             )
-                            var dragAccum by remember(block.id, puzzle) { mutableFloatStateOf(0f) }
+                            var dragAccum by remember(block.id, level, runKey) { mutableFloatStateOf(0f) }
 
                             Box(
                                 modifier = Modifier
@@ -469,7 +469,7 @@ fun BlockEscapeGameScreen(
                                         color = if (isSelected) Color.White else Color.Black.copy(alpha = 0.2f),
                                         shape = RoundedCornerShape(10.dp)
                                     )
-                                    .pointerInput(block.id, finished, puzzle) {
+                                    .pointerInput(block.id, finished, level, runKey) {
                                         if (finished) return@pointerInput
                                         detectTapGestures { tapOffset ->
                                             selectedId = block.id

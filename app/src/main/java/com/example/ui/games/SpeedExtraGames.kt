@@ -42,6 +42,7 @@ import com.example.ui.components.AutoResizeText
 import com.example.ui.components.CompactButtonPadding
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -67,7 +68,8 @@ fun QuickCompareGameScreen(
         else -> (20_000L - (level - 54) * 140L).coerceAtLeast(16_000L)
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     var round by remember(level, runKey) { mutableIntStateOf(0) }
     var score by remember(level, runKey) { mutableIntStateOf(0) }
     var mistakes by remember(level, runKey) { mutableIntStateOf(0) }
@@ -280,7 +282,8 @@ fun FastSortGameScreen(
         else -> (30_000L - (level - 54) * 190L).coerceAtLeast(24_000L)
     }
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
     val sortedValues = remember(level, runKey) {
         val rng = Random(level * 3907 + runKey * 23)
         val base = when {
@@ -295,7 +298,7 @@ fun FastSortGameScreen(
         }
         List(totalCount) { base + it * step }
     }
-    val boardValues = remember(sortedValues) { sortedValues.shuffled(Random(level * 101 + runKey)) }
+    val boardValues = remember(level, runKey, sortedValues) { sortedValues.shuffled(Random(level * 101 + runKey)) }
     var nextExpectedIdx by remember(level, runKey) { mutableIntStateOf(0) }
     var mistakes by remember(level, runKey) { mutableIntStateOf(0) }
     var score by remember(level, runKey) { mutableIntStateOf(0) }

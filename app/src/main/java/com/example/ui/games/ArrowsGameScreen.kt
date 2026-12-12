@@ -227,18 +227,18 @@ fun ArrowsGameScreen(
 
     var runKey by remember(level) { mutableIntStateOf(0) }
     val puzzle = remember(level, runKey) { generateArrowsPuzzle(level) }
-    var remaining by remember(puzzle) { mutableStateOf(puzzle.arrows) }
-    var flyingOut by remember(puzzle) { mutableStateOf<Map<Pair<Int, Int>, ArrowTile>>(emptyMap()) }
-    var blockedCell by remember(puzzle) { mutableStateOf<Pair<Int, Int>?>(null) }
-    var blockedSeq by remember(puzzle) { mutableIntStateOf(0) }
-    var mistakes by remember(puzzle) { mutableIntStateOf(0) }
-    var moves by remember(puzzle) { mutableIntStateOf(0) }
-    var score by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
+    var remaining by remember(level, runKey) { mutableStateOf(puzzle.arrows) }
+    var flyingOut by remember(level, runKey) { mutableStateOf<Map<Pair<Int, Int>, ArrowTile>>(emptyMap()) }
+    var blockedCell by remember(level, runKey) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var blockedSeq by remember(level, runKey) { mutableIntStateOf(0) }
+    var mistakes by remember(level, runKey) { mutableIntStateOf(0) }
+    var moves by remember(level, runKey) { mutableIntStateOf(0) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(250L)
             elapsedMs += 250L
@@ -339,7 +339,7 @@ fun ArrowsGameScreen(
                                     val isBlockedFlash = blockedCell == pos
                                     val dirColor = if (arrow != null) dirColorFor(arrow.dir) else Color.Transparent
 
-                                    val shakeOffset = remember(puzzle, pos) { Animatable(0f) }
+                                    val shakeOffset = remember(level, runKey, pos) { Animatable(0f) }
                                     LaunchedEffect(isBlockedFlash, blockedSeq) {
                                         if (isBlockedFlash) {
                                             for (x in listOf(-9f, 9f, -6f, 6f, -3f, 0f)) {

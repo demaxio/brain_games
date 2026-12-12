@@ -47,6 +47,7 @@ import com.example.domain.model.GameType
 import com.example.ui.components.AutoResizeText
 import com.example.ui.components.GamePlayScaffold
 import com.example.ui.components.LevelResultOverlay
+import com.example.ui.components.LocalGameRestartCount
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NeuroAmber
 import com.example.ui.theme.NeuroEmerald
@@ -61,7 +62,7 @@ private data class SchultePuzzle(
     val targetTimeMs: Long
 )
 
-private fun generateSchultePuzzle(level: Int): SchultePuzzle {
+private fun generateSchultePuzzle(level: Int, runKey: Int = 0): SchultePuzzle {
     val gridSize = when (level) {
         in 1..13 -> 3
         in 14..26 -> 4
@@ -69,7 +70,7 @@ private fun generateSchultePuzzle(level: Int): SchultePuzzle {
         else -> 6
     }
     val total = gridSize * gridSize
-    val rng = Random(level * 5381 + gridSize * 29)
+    val rng = Random(level * 5381 + gridSize * 29 + runKey * 97)
     val numbers = (1..total).shuffled(rng)
     val palette = listOf(
         Color(0xFF06B6D4),
@@ -104,19 +105,20 @@ fun SchulteTableGameScreen(
     val game = GameType.SCHULTE_TABLE
     val accent = game.domain.accentColor
 
-    var runKey by remember(level) { mutableIntStateOf(0) }
-    val puzzle = remember(level, runKey) { generateSchultePuzzle(level) }
+    val restartSeed = LocalGameRestartCount.current
+    var runKey by remember(level, restartSeed) { mutableIntStateOf(restartSeed) }
+    val puzzle = remember(level, runKey) { generateSchultePuzzle(level, runKey) }
     val totalCells = puzzle.gridSize * puzzle.gridSize
 
-    var nextExpected by remember(puzzle) { mutableIntStateOf(1) }
-    var mistakes by remember(puzzle) { mutableIntStateOf(0) }
-    var wrongCellIdx by remember(puzzle) { mutableIntStateOf(-1) }
-    var score by remember(puzzle) { mutableIntStateOf(0) }
-    var elapsedMs by remember(puzzle) { mutableLongStateOf(0L) }
-    var finished by remember(puzzle) { mutableStateOf(false) }
-    var resultRecorded by remember(puzzle) { mutableStateOf(false) }
+    var nextExpected by remember(level, runKey) { mutableIntStateOf(1) }
+    var mistakes by remember(level, runKey) { mutableIntStateOf(0) }
+    var wrongCellIdx by remember(level, runKey) { mutableIntStateOf(-1) }
+    var score by remember(level, runKey) { mutableIntStateOf(0) }
+    var elapsedMs by remember(level, runKey) { mutableLongStateOf(0L) }
+    var finished by remember(level, runKey) { mutableStateOf(false) }
+    var resultRecorded by remember(level, runKey) { mutableStateOf(false) }
 
-    LaunchedEffect(puzzle, finished) {
+    LaunchedEffect(level, runKey, finished) {
         while (!finished) {
             delay(100L)
             elapsedMs += 100L
